@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "seed": "tsx src/seed/seed.ts",
-    "seed:reset": "tsx src/seed/seed.ts --reset"
+    "seed:reset": "tsx src/seed/seed.ts --reset",
+    "admin": "tsx src/scripts/admin.ts"
   },
   "license": "UNLICENSED",
   "dependencies": {

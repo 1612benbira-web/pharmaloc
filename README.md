@@ -16,6 +16,6 @@ npm ci && npm run dev                  # Interface : http://localhost:3000
 Comptes DEMO : voir `DEMO.md` (mot de passe `Demo1234`). Les boutons de connexion rapide n'apparaissent que si `NEXT_PUBLIC_DEMO_MODE=true` (build du frontend) : **jamais sur un déploiement avec de vraies données**. Lancement tout-en-un avec Docker : `docker compose up --build`.
 
 ## Contenu
-- `backend/` API Express + TypeScript + Mongoose (209 tests) · `frontend/` Next.js + Tailwind (patient, pharmacien, livreur, admin)
+- `backend/` API Express + TypeScript + Mongoose (214 tests) · `frontend/` Next.js + Tailwind (patient, pharmacien, livreur, admin)
 - Documentation : `ARCHITECTURE.md` · `API.md` · `DATABASE.md` · `SECURITY.md` · `DEPLOYMENT.md` · `DEMO.md` · `CARTOGRAPHIE.md` · `PAIEMENTS.md` · `LICENSES.md` · `AI_USAGE.md`
 - `memory/` : mémoire de travail du projet (avancement, décisions, conventions, règlement).

@@ -42,3 +42,11 @@ Build prod OK · tests OK · secrets réels · seed DEMO chargé · comptes test
 
 ## Tâche d'entretien
 L'API exécute toutes les 15 min : lots expirés, alertes, rattrapage des répartitions manquantes, reprise des versements bloqués, annulation des commandes jamais finalisées. Sur un hébergement qui met l'API en veille (offres gratuites), elle ne tourne que lorsque l'API est réveillée.
+
+## Créer un administrateur / retrouver l'accès
+Aucune inscription publique ne crée d'admin. Depuis le dossier `backend` (la commande agit sur la base de `MONGODB_URI`, donc celle de l'API qui utilise cette même base) :
+```
+npm run admin -- --email vous@exemple.sn --first Prénom --last Nom          # crée un admin
+npm run admin -- --email vous@exemple.sn --reset                            # nouveau mot de passe d'un admin existant
+```
+Le mot de passe est demandé de façon masquée (8 caractères minimum, lettres et chiffres). Non interactif : variable `ADMIN_PASSWORD`. Un compte existant d'un autre rôle n'est jamais promu ; un `--reset` ferme toutes les sessions de l'admin et le réactive. Opérations tracées dans l'audit (`admin.created_cli`, `admin.password_reset_cli`).
