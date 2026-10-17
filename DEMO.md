@@ -52,3 +52,12 @@ Bouton **« 🗺 Voir la carte »** (rien n'est chargé avant le clic) : *Recher
 
 ## À montrer aussi
 Rupture complète (Salbutamol) · expiration proche (Vitamine C) · annulation (libération automatique du stock) · retrait en pharmacie avec code · admin : validation d'une pharmacie, audit, supervision · notifications 🔔.
+
+## Scénarios ajoutés par l'audit (à dérouler dans un navigateur avant le jury)
+1. **Ordonnance** : patient commande un médicament « sur ordonnance » (ex. Amoxicilline) → pharmacien : *Accepter*, *Commencer la préparation* ; le bouton *Marquer comme prête* est grisé tant que le pharmacien n'a pas cliqué *J'ai vérifié l'ordonnance*.
+2. **Abandon** : livreur accepte une livraison → *Abandonner* → la demande réapparaît dans « Demandes » ; la pharmacie et le patient sont prévenus.
+3. **Échec de livraison** : livreur *J'ai récupéré* → saisit un motif → *Signaler un échec* → commande annulée, paiement remboursé ; la pharmacie voit *Retour de marchandise à confirmer* → *Confirmer le retour en stock* (le stock remonte, une seule fois).
+4. **Code verrouillé** : 5 codes erronés côté livreur → la pharmacie voit *Code verrouillé* → *Déverrouiller le code*.
+5. **Mot de passe oublié** : `/connexion` → *Mot de passe oublié ?* → l'admin voit la demande (cloche) → Administration › Utilisateurs › *Lien mot de passe* → ouvrir le lien → nouveau mot de passe.
+6. **Mon compte** (clic sur le prénom) : changer le mot de passe, télécharger ses données ; un patient peut supprimer son compte.
+7. **Connexion logiciel** (menu pharmacien › *Connexions logiciel*) : créer une connexion « Import de fichier », importer un CSV `Code;Quantite;Prix` avec des codes-barres du catalogue (ex. 6150000000018) → le stock et le prix changent ; ajouter une ligne avec un code inconnu → elle apparaît dans « Produits à associer ». Pour l'agent : voir `agent/README.md` (`init`, `check`, `once`).

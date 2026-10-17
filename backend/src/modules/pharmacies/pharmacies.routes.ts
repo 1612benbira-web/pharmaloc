@@ -19,7 +19,8 @@ import { settlementService } from '../settlements/settlement.service';
 /** Le compte de réception des paiements n'est JAMAIS public : propriétaire et admin seulement. */
 const hidePayout = <T extends Record<string, unknown>>(p: T, privileged: boolean): T => {
   if (privileged) return p;
-  const { payoutOperator: _o, payoutPhone: _p, ...rest } = p;
+  // N° d'agrément et compte de réception : propriétaire et admin seulement
+  const { payoutOperator: _o, payoutPhone: _p, licenseNumber: _l, ...rest } = p;
   return rest as unknown as T;
 };
 import { notify } from '../../services/notification.service';
@@ -121,7 +122,10 @@ pharmaciesRoutes.patch('/:id', authenticate, authorize('ADMIN', 'PHARMACIST'), v
   if (!parsed.success) throw AppError.validation(parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })));
   const p = await Pharmacy.findByIdAndUpdate(id, { $set: parsed.data }, { new: true });
   if (!p) throw AppError.notFound('Pharmacie introuvable');
-  if (parsed.data.payoutOperator || parsed.data.payoutPhone) await settlementService.retryFor({ recipientType: 'PHARMACY', recipientId: id });
+  if (parsed.data.payoutOperator || parsed.data.payoutPhone) {
+    await notify.pharmacy(id, { type: 'account.payout_changed', title: 'Compte de réception modifié', message: 'Le compte Wave / Orange Money de réception de la pharmacie a été modifié. Si ce n’est pas vous, changez votre mot de passe et contactez l’administrateur.' });
+    await settlementService.retryFor({ recipientType: 'PHARMACY', recipientId: id });
+  }
   await audit({ action: 'pharmacy.update', userId: req.auth!.id, entity: 'Pharmacy', entityId: id, metadata: { fields: Object.keys(parsed.data) }, req });
   res.json({ data: p });
 }));

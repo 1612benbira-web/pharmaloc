@@ -10,6 +10,7 @@ import { User } from '../../models/User';
 import { Pharmacy } from '../../models/Pharmacy';
 import { DeliveryAgent } from '../../models/DeliveryAgent';
 import { notify } from '../../services/notification.service';
+import { accountService } from '../auth/account.service';
 
 export const usersController = {
   /** Création d'un compte avec rôle (pharmacien, livreur, admin) par un administrateur. */
@@ -52,6 +53,14 @@ export const usersController = {
       req,
     });
     res.json({ data: user.toJSON() });
+  },
+
+  /** Génère un lien de réinitialisation à usage unique (1 h) que l'admin transmet à la personne après vérification de son identité. */
+  async resetToken(req: Request, res: Response) {
+    const id = String(req.params.id);
+    const r = await accountService.issueResetToken(id);
+    await audit({ action: 'user.reset_token_issued', userId: req.auth!.id, entity: 'User', entityId: id, req });
+    res.json({ data: r });
   },
 
   /** File d'attente des demandes (pharmacies, livreurs) avec leurs détails. */

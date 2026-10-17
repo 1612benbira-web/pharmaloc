@@ -53,3 +53,36 @@
 - **D-28 Modèle** : `Settlement` (1 par commande, unique) + `Payout` (unique par commande × bénéficiaire). Déclenché par l'événement `DELIVERY_COMPLETED` (handler), idempotent ; `reconcile` admin comme filet. `PayoutProvider` (DEMO) = point de branchement Wave/Orange Money via `registerPayoutProvider` + `PAYOUT_PROVIDER`. Comptes de réception sur Pharmacy et DeliveryAgent (numéro mobile uniquement), jamais publics ; numéro masqué dans l'historique.
 - **D-29 Contrôle des espèces** : plafond `CASH_LIMIT_FCFA` (défaut 50 000) : refus d'accepter une livraison au-delà (409). FerretDB : éviter projection dans findAndModify et opérateur positionnel `$` (donc `Payout` séparé de `Settlement`).
 - **D-30 Reste à faire pour du réel** (voir `PAIEMENTS.md` §5) : compte pro prestataire, API collecte + versement, webhooks, KYC, avis juridique (détention de fonds), qui supporte les frais du prestataire, litiges après livraison. **Ne pas présenter comme réel.**
+
+## D-31 (2026-10-16, audit) Catalogue de médicaments réservé à l'admin
+Le catalogue est commun à toutes les pharmacies : un pharmacien pouvait modifier `prescriptionRequired` pour tout le monde. `POST/PATCH /medicines` = ADMIN seulement. Évolution possible : flux « proposition de produit » validé par l'admin.
+
+## D-32 (2026-10-16, audit) Vue minimale des demandes de livraison avant acceptation
+`GET /deliveries/available` ne renvoie plus adresse, coordonnées ni médicaments (donnée de santé) : quartier, nombre d'articles, distance, frais. Le détail est servi par `/deliveries/mine` au livreur assigné.
+
+## D-33 (2026-10-16, audit) Comptes DEMO : désactivés par défaut
+Boutons de connexion rapide (admin compris) seulement si `NEXT_PUBLIC_DEMO_MODE=true` au build. Jamais sur une base contenant de vraies données.
+
+## D-34 (2026-10-16, audit) Hash factice au même coût + secret dédié des codes
+`DUMMY_HASH` au coût `BCRYPT_ROUNDS` (mesuré avant : 1 ms contre 339 ms). `ORDER_CODE_SECRET` optionnel (repli sur `JWT_ACCESS_SECRET` pour ne pas invalider les codes existants). SECURITY.md corrigé : énumération par /register (409) et « append-only par convention » assumés.
+
+## D-35 (2026-10-17, audit lot 2) Ordonnance : attestation obligatoire du pharmacien avant « prête »
+`POST /orders/:id/verify-prescription` (tracée). Pas de téléversement : le système ne stocke pas d'ordonnance. Évolution possible : photo chiffrée.
+
+## D-36 (2026-10-17) Livraison en difficulté
+Abandon avant récupération (la demande est reproposée) ; échec après récupération = commande annulée + remboursement + `returnStatus: pending` ; le stock (vendu à la récupération) ne revient qu'à `confirm-return` du pharmacien (drapeau atomique, une seule fois). Déverrouillage du code : 3 maximum par commande.
+
+## D-37 (2026-10-17) Réinitialisation du mot de passe sans e-mail
+Aucun prestataire d'envoi : l'admin génère un lien à usage unique (1 h, hachage SHA-256 stocké). Changement connecté et export/suppression de compte ajoutés. Refresh token non renouvelé : refusé volontairement (risque de déconnexions en cascade avec plusieurs onglets, non testable sans navigateur).
+
+## D-38 (2026-10-17) Garde-fous paiements et entretien
+Fournisseur inconnu = démarrage refusé ; DEMO en production = avertissement (pas d'arrêt : cela casserait la démo du jury). Remboursement en échec = alerte admin. Tâche d'entretien (reprise des versements `processing`, commandes orphelines, rattrapage des répartitions) toutes les 15 min.
+
+## D-39 (2026-10-17) Rollback de réception non destructif ; notification des livreurs par rayon ; limiteur de connexion IP+email
+`rollbackReceive` ajoute un mouvement compensatoire au lieu de supprimer. `DISPATCH_RADIUS_KM` (20) ; livreurs sans position connue toujours prévenus. Limiteur de connexion par couple IP+email (10/15 min), limite par IP portée à 60.
+
+## D-40 (2026-10-17) Connexion aux logiciels de pharmacie : un cœur commun, quatre portes d'entrée
+`sync.service` (appariement par code-barres ou association manuelle, quantités, verrou par pharmacie, journal) + webhooks signés (cas A), relève d'API (cas A), agent local (cas B/C), import CSV (cas C sans installation). **Lecture seule et sens unique** : PharmaLoc n'écrit jamais dans le logiciel. Pas de connexion directe à une base depuis le serveur (réseau local de la pharmacie, ne doit pas être exposé) : c'est l'agent qui la lit, identifiants gardés sur place.
+
+## D-41 (2026-10-17) Choix techniques des intégrations
+Secret de webhook DÉRIVÉ (HMAC de l'id + version) : rien à stocker, rotation = version+1. Clé d'agent : seul le hachage. Identifiants d'API tierces : AES-256-GCM, clé `INTEGRATION_ENCRYPTION_KEY` (sans elle : API non protégée seulement). Pas d'index TTL (non portable) : purge à 30 jours par la tâche d'entretien. Produits sans date de péremption : lot « SYNC-SANS-DATE », péremption 2099 (pas d'alerte). Automatisation d'interface (clics simulés) refusée : fragile, risque contractuel.

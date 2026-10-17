@@ -17,6 +17,9 @@ const userSchema = new Schema(
     rejectionReason: { type: String, trim: true },
     // Incrémenté à la déconnexion / désactivation : invalide tous les jetons émis.
     tokenVersion: { type: Number, default: 0, select: false },
+    // Réinitialisation du mot de passe : seul le HACHAGE du jeton est stocké (jeton à usage unique, 1 h).
+    resetTokenHash: { type: String, select: false },
+    resetTokenExpires: { type: Date, select: false },
   },
   {
     timestamps: true,
@@ -27,6 +30,8 @@ const userSchema = new Schema(
         delete ret.__v;
         delete ret.passwordHash;
         delete ret.tokenVersion;
+        delete ret.resetTokenHash;
+        delete ret.resetTokenExpires;
         return ret;
       },
     },

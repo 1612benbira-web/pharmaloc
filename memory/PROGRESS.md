@@ -37,3 +37,22 @@ Signalements (admin) ; téléversement d'ordonnance ; cookies httpOnly ; 2FA ; p
 
 ## Prochaine action précise
 1) Lancer backend + frontend en local avec une vraie MongoDB, passer DEMO.md en entier dans un navigateur, noter les bugs. 2) Corriger. 3) Déployer sur Datacloud. 4) Répétition de la démo (3 min) + chaque membre sait expliquer l'architecture.
+
+## Audit du 2026-10-16 : lot 1 corrigé (162 tests verts + 1 réservé à MongoDB réel)
+- [x] Boutons DEMO (admin) derrière `NEXT_PUBLIC_DEMO_MODE` ; docs mises à jour (README, DEPLOYMENT, SECURITY, API)
+- [x] Catalogue = admin seulement ; vue minimale des demandes de livraison ; hash factice au bon coût ; `ORDER_CODE_SECRET` ; 3 tests ajoutes (`tests/audit-fixes.test.ts`)
+- [ ] **Restent a faire (audit)** : etape obligatoire « ordonnance verifiee » avant `ready` ; deverrouillage apres 5 codes errones + abandon/echec de livraison ; mot de passe oublie ; test de concurrence sur MongoDB reel ; job de reconciliation (reglements, payouts `processing`) ; test navigateur de DEMO.md ; verifier la date limite reelle (25 ou 31 oct.)
+- [ ] Verifier sur le site en ligne : redeployer le frontend SANS `NEXT_PUBLIC_DEMO_MODE` ou avec une base purement fictive ; relancer le seed
+
+## Audit - lot 2 (2026-10-17) : 183 tests verts + 1 réservé à MongoDB réel
+- [x] Ordonnance vérifiée avant « prête » ; abandon / échec de livraison / retour en stock ; déverrouillage du code
+- [x] Changement / oubli / réinitialisation de mot de passe ; export et suppression de compte ; page « Mon compte »
+- [x] Paiements : démarrage refusé sur fournisseur inconnu, remboursement jamais silencieux, compte de versement tracé ; tâche d'entretien (versements bloqués, commandes orphelines, rattrapage)
+- [x] Rollback de réception non destructif ; livreurs prévenus par rayon ; limiteur de connexion IP+email ; N° d'agrément non public ; CSP en rapport seul + X-Frame-Options + Permissions-Policy ; CI GitHub Actions sur MongoDB 7
+- [ ] **À faire par l'équipe** : (1) dérouler les 6 scénarios ajoutés à DEMO.md dans un navigateur (aucun navigateur n'était disponible pour tester l'interface visuellement) ; (2) vérifier que la CI passe, surtout le test de concurrence sur MongoDB réel (il ÉCHOUE sur FerretDB, attendu) ; (3) regarder la console du navigateur pour les violations CSP puis renommer l'en-tête en `Content-Security-Policy` ; (4) redéployer le frontend sans `NEXT_PUBLIC_DEMO_MODE` ou sur une base fictive ; (5) confirmer la date limite (25 ou 31 oct.)
+- Non fait volontairement : rotation du refresh token (voir D-37), transactions MongoDB, pagination en base des listes admin/pharmacies, e-mail transactionnel, téléversement d'ordonnance
+
+## Connexions logiciel (2026-10-17) : cas A, B et C : 209 tests verts + 1 réservé à MongoDB réel
+- [x] Backend `modules/integrations/*` + `models/Integration.ts` ; agent `agent/` ; page `/pharmacien/connexions` ; `INTEGRATIONS.md`
+- [x] Vérifié sur la pile réelle (API + agent CLI + webhook signé) ; NON vérifié : logiciel réel d'éditeur, pilotes pg/mysql2/mssql, rendu navigateur de la page, débit sur MongoDB réel avec un stock complet
+- [ ] À faire : déployer avec `INTEGRATION_ENCRYPTION_KEY` (la sauvegarder) ; tester avec le vrai logiciel d'une pharmacie pilote (formats, encodage, fréquence d'export) ; décider si les ventes PharmaLoc doivent être renvoyées au logiciel (nécessite une API d'écriture de l'éditeur)

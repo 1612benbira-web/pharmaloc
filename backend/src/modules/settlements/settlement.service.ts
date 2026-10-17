@@ -132,8 +132,8 @@ export const settlementService = {
   },
 
   /** Relance les versements en attente ou échoués d'un bénéficiaire (après saisie de son compte, ou par un admin). */
-  async retryFor(filter: { recipientType?: 'PHARMACY' | 'COURIER'; recipientId?: Types.ObjectId | string; settlementId?: Types.ObjectId | string }) {
-    const q: Record<string, unknown> = { status: { $in: ['pending', 'failed'] }, attempts: { $lt: MAX_PAYOUT_ATTEMPTS } };
+  async retryFor(filter: { recipientType?: 'PHARMACY' | 'COURIER'; recipientId?: Types.ObjectId | string; settlementId?: Types.ObjectId | string; pendingOnly?: boolean }) {
+    const q: Record<string, unknown> = { status: { $in: filter.pendingOnly ? ['pending'] : ['pending', 'failed'] }, attempts: { $lt: MAX_PAYOUT_ATTEMPTS } };
     if (filter.recipientType) q.recipientType = filter.recipientType;
     if (filter.recipientId) q.recipientId = oid(String(filter.recipientId));
     if (filter.settlementId) q.settlementId = oid(String(filter.settlementId));

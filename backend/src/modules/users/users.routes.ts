@@ -17,5 +17,6 @@ usersRoutes.patch(
   validate({ params: idParams, body: setStatusSchema }),
   asyncHandler(usersController.setStatus),
 );
+usersRoutes.post('/:id/reset-token', validate({ params: idParams }), asyncHandler(usersController.resetToken));
 usersRoutes.get('/requests', asyncHandler(usersController.requests));
 usersRoutes.post('/:id/approval', validate({ params: idParams, body: approvalSchema }), asyncHandler(usersController.approval));

@@ -66,13 +66,15 @@ medicinesRoutes.get('/:id', validate({ params: idParams }), asyncHandler(async (
   res.json({ data: { ...m, id: String(m._id) } });
 }));
 
-medicinesRoutes.post('/', authenticate, authorize('ADMIN', 'PHARMACIST'), validate({ body: createSchema }), asyncHandler(async (req: Request, res: Response) => {
+// Catalogue COMMUN à toutes les pharmacies : réservé à l'admin (un pharmacien pourrait sinon
+// décocher « ordonnance requise » ou renommer un produit pour tout le monde).
+medicinesRoutes.post('/', authenticate, authorize('ADMIN'), validate({ body: createSchema }), asyncHandler(async (req: Request, res: Response) => {
   const m = await Medicine.create(req.body);
   await audit({ action: 'medicine.create', userId: req.auth!.id, entity: 'Medicine', entityId: String(m._id), req });
   res.status(201).json({ data: m });
 }));
 
-medicinesRoutes.patch('/:id', authenticate, authorize('ADMIN', 'PHARMACIST'), validate({ params: idParams, body: patchSchema }), asyncHandler(async (req: Request, res: Response) => {
+medicinesRoutes.patch('/:id', authenticate, authorize('ADMIN'), validate({ params: idParams, body: patchSchema }), asyncHandler(async (req: Request, res: Response) => {
   const m = await Medicine.findById(req.params.id);
   if (!m) throw AppError.notFound('Médicament introuvable');
   m.set(req.body);

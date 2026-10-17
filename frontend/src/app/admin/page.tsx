@@ -21,6 +21,16 @@ function Admin() {
   const agents = useFetch<Obj[]>(tab === 'Livreurs' ? '/agents' : null);
   const audit = useFetch<Obj[]>(tab === 'Audit' ? '/audit-logs?limit=50' : null);
   const [nu, setNu] = useState({ firstName: '', lastName: '', email: '', password: '', role: 'PHARMACIST', pharmacyId: '' });
+  /** Lien de réinitialisation à usage unique (1 h) à transmettre à la personne APRÈS avoir vérifié son identité. */
+  const resetLink = async (id: string) => {
+    if (!window.confirm('Générer un lien de réinitialisation ? Ne le transmettez qu’après avoir vérifié l’identité de la personne.')) return;
+    try {
+      const r = await api<{ data: Obj }>(`/users/${id}/reset-token`, { method: 'POST' });
+      const url = `${window.location.origin}${r.data.path}`;
+      try { await navigator.clipboard.writeText(url); } catch { /* copie impossible : le lien reste affiché */ }
+      setMsg({ t: 'ok', m: `Lien à transmettre (valable 1 h, usage unique, copié dans le presse-papiers) : ${url}` });
+    } catch (e) { setMsg({ t: 'error', m: errMsg(e) }); }
+  };
   const run = async (fn: () => Promise<unknown>, ok: string, reload: () => void) => { try { await fn(); setMsg({ t: 'ok', m: ok }); reload(); dash.reload(); } catch (e) { setMsg({ t: 'error', m: errMsg(e) }); } };
   const decide = (id: string, decision: 'approve' | 'reject') =>
     run(() => api(`/users/${id}/approval`, { method: 'POST', body: decision === 'reject' ? { decision, reason: reasons[id] } : { decision } }), decision === 'approve' ? 'Demande acceptée.' : 'Demande refusée.', requests.reload);
@@ -127,7 +137,7 @@ function Admin() {
             <Button className="mt-3" onClick={() => run(() => api('/users', { method: 'POST', body: { ...nu, pharmacyId: nu.role === 'PHARMACIST' && nu.pharmacyId ? nu.pharmacyId : undefined } }), 'Compte créé.', users.reload)}>Créer</Button></Card>
           <Card className="overflow-x-auto !p-0"><table className="w-full text-left text-sm"><thead className="bg-brand-50 text-xs uppercase text-ink/60"><tr><th className="p-3">Nom</th><th>Email</th><th>Rôle</th><th>État</th><th /></tr></thead>
             <tbody>{users.data?.map((u) => <tr key={u.id} className="border-t border-brand-50"><td className="p-3">{u.firstName} {u.lastName}</td><td>{u.email}</td><td>{u.role}</td><td>{u.isActive ? <Badge tone="green">Actif</Badge> : <Badge tone="red">Désactivé</Badge>}</td>
-              <td className="pr-3 text-right"><Button variant="ghost" onClick={() => run(() => api(`/users/${u.id}/status`, { method: 'PATCH', body: { isActive: !u.isActive } }), u.isActive ? 'Compte désactivé.' : 'Compte réactivé.', users.reload)}>{u.isActive ? 'Désactiver' : 'Réactiver'}</Button></td></tr>)}</tbody></table></Card>
+              <td className="pr-3 text-right"><Button variant="ghost" onClick={() => resetLink(u.id)}>Lien mot de passe</Button><Button variant="ghost" onClick={() => run(() => api(`/users/${u.id}/status`, { method: 'PATCH', body: { isActive: !u.isActive } }), u.isActive ? 'Compte désactivé.' : 'Compte réactivé.', users.reload)}>{u.isActive ? 'Désactiver' : 'Réactiver'}</Button></td></tr>)}</tbody></table></Card>
         </>
       )}
 

@@ -22,6 +22,7 @@ function Agent() {
   const avail = useFetch<Obj[]>('/deliveries/available', 6000);
   const mine = useFetch<Obj[]>('/deliveries/mine', 6000);
   const [codes, setCodes] = useState<Record<string, string>>({});
+  const [reasons, setReasons] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ t: 'ok' | 'error'; m: string } | null>(null);
   const [cash, setCash] = useState<Obj | null>(null);
   const loadCash = useCallback(async () => {
@@ -70,12 +71,19 @@ function Agent() {
             <div className="mt-3 flex flex-wrap items-end gap-2">
               {route(d.pickupLocation, d.deliveryLocation) && <a className="rounded-lg border border-brand-200 px-4 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-50" target="_blank" rel="noreferrer" href={route(d.pickupLocation, d.deliveryLocation)}>Itinéraire</a>}
               {!d.patientPhone && d.phoneRequestStatus !== 'requested' && (d.phoneRequestCount ?? 0) < 3 && <Button variant="outline" onClick={() => call(() => api(`/deliveries/${d._id}/request-phone`, { method: 'POST' }), 'Demande envoyée au client.')}>📞 {d.phoneRequestStatus === 'declined' ? 'Redemander' : 'Demander'} le numéro du client</Button>}
-              {d.status === 'assigned' && <Button onClick={() => call(() => api(`/deliveries/${d._id}/pickup`, { method: 'POST' }), 'Commande récupérée.')}>J’ai récupéré la commande</Button>}
+              {d.status === 'assigned' && <><Button onClick={() => call(() => api(`/deliveries/${d._id}/pickup`, { method: 'POST' }), 'Commande récupérée.')}>J’ai récupéré la commande</Button>
+                <Button variant="outline" onClick={() => { if (window.confirm('Abandonner cette livraison ? Elle sera proposée à un autre livreur.')) call(() => api(`/deliveries/${d._id}/release`, { method: 'POST' }), 'Livraison abandonnée : un autre livreur va être recherché.'); }}>Abandonner</Button></>}
               {d.status === 'picked_up' && <Button onClick={() => call(() => api(`/deliveries/${d._id}/start`, { method: 'POST' }), 'Livraison démarrée.')}>Démarrer la livraison</Button>}
               {d.status === 'in_delivery' && <><Button variant="outline" onClick={() => share(d._id)}>📍 Partager ma position</Button>
                 <div className="w-40"><Input label="Code du client" inputMode="numeric" maxLength={6} value={codes[d._id] ?? ''} onChange={(e) => setCodes({ ...codes, [d._id]: e.target.value })} /></div>
                 <Button disabled={(codes[d._id] ?? '').length !== 6} onClick={() => call(() => api(`/deliveries/${d._id}/complete`, { method: 'POST', body: { code: codes[d._id] } }), 'Livraison confirmée ✅')}>Confirmer la livraison</Button></>}
             </div>
+            {['picked_up', 'in_delivery'].includes(d.status) && (
+              <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-brand-100 pt-3">
+                <div className="min-w-[14rem] flex-1"><Input label="Livraison impossible ? Indiquez le motif" placeholder="Ex. client injoignable" maxLength={200} value={reasons[d._id] ?? ''} onChange={(e) => setReasons({ ...reasons, [d._id]: e.target.value })} /></div>
+                <Button variant="danger" disabled={(reasons[d._id] ?? '').trim().length < 3} onClick={() => { if (window.confirm('Signaler un échec ? La commande sera annulée et vous devrez rapporter les médicaments à la pharmacie.')) call(() => api(`/deliveries/${d._id}/fail`, { method: 'POST', body: { reason: reasons[d._id].trim() } }), 'Échec signalé : rapportez les médicaments à la pharmacie.'); }}>Signaler un échec</Button>
+              </div>
+            )}
           </Card>
         ))}
         {active?.length === 0 && <Card className="text-center text-ink/60">Aucune livraison en cours.</Card>}
@@ -85,7 +93,7 @@ function Agent() {
       {!me.data?.isAvailable && <Notice tone="info">Passez « disponible » pour voir et accepter les demandes.</Notice>}
       <div className="mt-2 space-y-3">
         {avail.data?.map((d) => (
-          <Card key={d._id} className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-semibold">{d.pharmacy?.name}</p><p className="text-sm text-ink/60">🏪 {d.pharmacy?.address} → 📍 {d.deliveryLocation?.address || 'adresse du client'}</p><p className="text-sm text-ink/60">{d.order?.items?.length} article(s) · frais {fcfa(d.order?.deliveryFee ?? 0)}</p></div>
+          <Card key={d._id} className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-semibold">{d.pharmacy?.name}</p><p className="text-sm text-ink/60">🏪 {d.pharmacy?.address} → 📍 {d.deliveryArea || 'zone du client'} <span className="text-ink/40">(adresse précise après acceptation)</span></p><p className="text-sm text-ink/60">{d.itemCount} article(s){d.deliveryDistanceKm != null && ` · ${d.deliveryDistanceKm} km`} · frais {fcfa(d.deliveryFee ?? 0)}</p></div>
             <Button onClick={() => call(() => api('/delivery-assignments', { method: 'POST', body: { deliveryId: d._id } }), 'Livraison acceptée.')}>Accepter</Button></Card>
         ))}
       </div>

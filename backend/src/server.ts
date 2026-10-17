@@ -2,23 +2,16 @@ import { createApp } from './app';
 import { connectDb, disconnectDb } from './config/db';
 import { env } from './config/env';
 import { logger } from './utils/logger';
-import { stockService } from './modules/stock/stock.service';
-import { alertService } from './modules/stock/alert.service';
-import { Stock } from './models/Stock';
+import { runMaintenance } from './jobs/maintenance';
+import { checkPaymentConfig } from './config/paymentConfig';
 
 async function main() {
+  checkPaymentConfig();
   await connectDb();
   const server = createApp().listen(env.PORT, () => logger.info(`PharmaLoc API démarrée sur le port ${env.PORT}`));
 
-  // Tâche planifiée : retire les lots expirés et recalcule alertes + prévisions (toutes les 15 min)
-  const job = setInterval(async () => {
-    try {
-      await stockService.sweepExpired();
-      for (const s of await Stock.find().select('_id').lean()) await alertService.refresh(String(s._id));
-    } catch (err) {
-      logger.error('Tâche planifiée en échec', { error: String(err) });
-    }
-  }, 15 * 60 * 1000);
+  // Entretien périodique (15 min) : lots expirés, alertes, réconciliation des règlements, reprise des versements bloqués, commandes orphelines
+  const job = setInterval(() => void runMaintenance(), 15 * 60 * 1000);
   job.unref();
 
   const shutdown = async (signal: string) => {

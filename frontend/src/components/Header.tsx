@@ -6,7 +6,7 @@ import { useFetch } from './ui';
 
 const NAV: Record<string, [string, string][]> = {
   PATIENT: [['Rechercher', '/recherche'], ['Mes commandes', '/commandes']],
-  PHARMACIST: [['Tableau de bord', '/pharmacien'], ['Stock', '/pharmacien/stock'], ['Nouvelle livraison', '/pharmacien/livraison'], ['Commandes', '/pharmacien/commandes'], ['Réappro', '/pharmacien/reappro'], ['Mouvements', '/pharmacien/mouvements'], ['Paiements', '/pharmacien/paiements'], ['Paramètres', '/pharmacien/parametres']],
+  PHARMACIST: [['Tableau de bord', '/pharmacien'], ['Stock', '/pharmacien/stock'], ['Nouvelle livraison', '/pharmacien/livraison'], ['Commandes', '/pharmacien/commandes'], ['Connexions logiciel', '/pharmacien/connexions'], ['Réappro', '/pharmacien/reappro'], ['Mouvements', '/pharmacien/mouvements'], ['Paiements', '/pharmacien/paiements'], ['Paramètres', '/pharmacien/parametres']],
   DELIVERY_AGENT: [['Mes livraisons', '/livreur'], ['Mes gains', '/livreur/gains']],
   ADMIN: [['Administration', '/admin']],
 };
@@ -28,7 +28,7 @@ export function Header() {
           {user ? (
             <>
               <Link href="/notifications" className="rounded-lg px-2.5 py-1.5 hover:bg-brand-50" aria-label="Notifications">🔔{!!unread.data?.unread && <span className="ml-1 rounded-full bg-red-600 px-1.5 text-xs text-white">{unread.data.unread}</span>}</Link>
-              <span className="hidden text-ink/60 sm:inline">{user.firstName}</span>
+              <Link href="/compte" className="hidden rounded-lg px-2.5 py-1.5 text-ink/70 hover:bg-brand-50 sm:inline" aria-label="Mon compte">{user.firstName}</Link>
               <button onClick={logout} className="rounded-lg px-2.5 py-1.5 text-brand-800 hover:bg-brand-50">Déconnexion</button>
             </>
           ) : (

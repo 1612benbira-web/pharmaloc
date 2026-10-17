@@ -6,7 +6,7 @@ import { env } from '../../config/env';
  * rien à stocker, le patient peut le revoir, personne d'autre ne peut le deviner.
  */
 export function orderCode(orderId: string): string {
-  const hex = createHmac('sha256', `${env.JWT_ACCESS_SECRET}:order-code`).update(orderId).digest('hex');
+  const hex = createHmac('sha256', `${env.ORDER_CODE_SECRET ?? env.JWT_ACCESS_SECRET}:order-code`).update(orderId).digest('hex');
   return String(parseInt(hex.slice(0, 8), 16) % 1_000_000).padStart(6, '0');
 }
 

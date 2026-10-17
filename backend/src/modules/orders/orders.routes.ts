@@ -98,6 +98,24 @@ ordersRoutes.post('/:id/reject', authorize('PHARMACIST', 'ADMIN'), validate({ pa
   res.json({ data: await present(req, String(req.params.id)) });
 }));
 
+/** Le pharmacien atteste avoir vérifié l'ordonnance (obligatoire avant « prête » pour un médicament sur ordonnance). */
+ordersRoutes.post('/:id/verify-prescription', authorize('PHARMACIST', 'ADMIN'), validate({ params: idParams }), asyncHandler(async (req: Request, res: Response) => {
+  await orderService.verifyPrescription(String(req.params.id), req.auth!);
+  res.json({ data: await present(req, String(req.params.id)) });
+}));
+
+/** Déverrouille la saisie du code après 5 essais erronés (3 fois maximum). */
+ordersRoutes.post('/:id/unlock-code', authorize('PHARMACIST', 'ADMIN'), validate({ params: idParams }), asyncHandler(async (req: Request, res: Response) => {
+  await orderService.unlockCode(String(req.params.id), req.auth!);
+  res.json({ data: await present(req, String(req.params.id)) });
+}));
+
+/** Retour en stock de la marchandise d'une livraison échouée. */
+ordersRoutes.post('/:id/confirm-return', authorize('PHARMACIST', 'ADMIN'), validate({ params: idParams }), asyncHandler(async (req: Request, res: Response) => {
+  await orderService.confirmReturn(String(req.params.id), req.auth!);
+  res.json({ data: await present(req, String(req.params.id)) });
+}));
+
 /** Retrait en pharmacie : saisie du code présenté par le patient. */
 ordersRoutes.post('/:id/handover', authorize('PHARMACIST', 'ADMIN'), validate({ params: idParams, body: codeSchema }), asyncHandler(async (req: Request, res: Response) => {
   await orderService.handover(String(req.params.id), req.body.code, req.auth!);

@@ -6,13 +6,12 @@ import { Stock } from '../../models/Stock';
 import { Medicine } from '../../models/Medicine';
 import { Address } from '../../models/Address';
 import { Delivery } from '../../models/Delivery';
-import { DeliveryAgent } from '../../models/DeliveryAgent';
+import { notifyAvailableCouriers } from '../deliveries/dispatch';
 import { Review } from '../../models/Review';
 import { AppError } from '../../utils/AppError';
 import { oid } from '../../utils/ids';
 import { logger } from '../../utils/logger';
 import { audit } from '../../services/audit.service';
-import { notify } from '../../services/notification.service';
 import { eventBus } from '../../events/eventBus';
 import { stockService } from '../stock/stock.service';
 import { paymentService, type PaymentMethod } from '../payments/payment.service';
@@ -22,6 +21,7 @@ import { UNSET_PRIVATE } from '../deliveries/privacy';
 import type { AuthUser } from '../../middleware/auth';
 
 export const MAX_CODE_ATTEMPTS = 5;
+export const MAX_CODE_UNLOCKS = 3;
 
 export interface CreateOrderInput {
   pharmacyId: string;
@@ -202,6 +202,9 @@ export const orderService = {
   async markReady(orderId: string, auth: AuthUser) {
     const order = await loadOrder(orderId);
     assertPharmacyOwns(order, auth);
+    if (order.prescriptionRequired && !order.prescriptionVerified) {
+      throw AppError.conflict('Cette commande contient un médicament sur ordonnance : vérifiez l’ordonnance du patient avant de la marquer comme prête.', { code: 'PRESCRIPTION_NOT_VERIFIED' });
+    }
     const updated = await changeStatus(orderId, 'preparing', 'ready', auth.role);
     if (updated.deliveryType === 'delivery') {
       const pharmacy = await Pharmacy.findById(updated.pharmacyId).lean();
@@ -213,12 +216,55 @@ export const orderService = {
         deliveryLocation: { latitude: snap.latitude, longitude: snap.longitude, address: [snap.street, snap.neighborhood].filter(Boolean).join(', ') },
         status: 'searching',
       });
-      const agents = await DeliveryAgent.find({ isAvailable: true }).select('userId').lean();
-      for (const a of agents) {
-        await notify.user(a.userId, { type: 'delivery.available', title: 'Nouvelle livraison disponible', message: `${pharmacy?.name ?? 'Une pharmacie'} a une commande à livrer.`, data: { orderId } });
-      }
+      await notifyAvailableCouriers(pharmacy, orderId);
     }
     return updated;
+  },
+
+  /**
+   * Le pharmacien atteste avoir vérifié l'ordonnance du patient (obligatoire avant « prête » pour les médicaments
+   * sur ordonnance). Tracé : qui, quand. Idempotent.
+   */
+  async verifyPrescription(orderId: string, auth: AuthUser) {
+    const order = await loadOrder(orderId);
+    assertPharmacyOwns(order, auth);
+    if (!order.prescriptionRequired) throw AppError.conflict('Cette commande ne contient aucun médicament sur ordonnance');
+    if (!['pending', 'confirmed', 'preparing'].includes(order.status)) throw AppError.conflict('Vérification impossible : la commande est déjà prête ou terminée');
+    const done = await Order.findOneAndUpdate(
+      { _id: order._id, status: { $in: ['pending', 'confirmed', 'preparing'] } },
+      { $set: { prescriptionVerified: true, prescriptionVerifiedBy: oid(auth.id), prescriptionVerifiedAt: new Date() } },
+      { new: true },
+    );
+    if (!done) throw AppError.conflict('Le statut de la commande a changé, rechargez la page');
+    await audit({ action: 'order.prescription_verified', userId: auth.id, entity: 'Order', entityId: String(order._id) });
+    return done;
+  },
+
+  /** Déverrouille la saisie du code après trop d'essais erronés (3 déverrouillages maximum par commande). */
+  async unlockCode(orderId: string, auth: AuthUser) {
+    const order = await loadOrder(orderId);
+    assertPharmacyOwns(order, auth);
+    if (!['ready', 'assigned', 'picked_up', 'in_delivery'].includes(order.status)) throw AppError.conflict('Aucun code à déverrouiller pour cette commande');
+    if ((order.codeAttempts ?? 0) < MAX_CODE_ATTEMPTS) throw AppError.conflict('Le code n’est pas verrouillé');
+    const done = await Order.findOneAndUpdate(
+      { _id: order._id, codeAttempts: { $gte: MAX_CODE_ATTEMPTS }, codeUnlocks: { $lt: MAX_CODE_UNLOCKS } },
+      { $set: { codeAttempts: 0 }, $inc: { codeUnlocks: 1 } },
+      { new: true },
+    );
+    if (!done) throw AppError.tooMany('Nombre maximal de déverrouillages atteint : contactez l’administrateur');
+    await audit({ action: 'order.code_unlocked', userId: auth.id, entity: 'Order', entityId: String(order._id), metadata: { unlocks: done.codeUnlocks } });
+    return done;
+  },
+
+  /** Le pharmacien confirme avoir reçu en retour la marchandise d'une livraison échouée : elle revient en stock (une seule fois). */
+  async confirmReturn(orderId: string, auth: AuthUser) {
+    const order = await loadOrder(orderId);
+    assertPharmacyOwns(order, auth);
+    const claimed = await Order.findOneAndUpdate({ _id: order._id, returnStatus: 'pending' }, { $set: { returnStatus: 'restocked' } }, { new: true });
+    if (!claimed) throw AppError.conflict('Aucun retour en attente pour cette commande');
+    const r = await stockService.returnSale(String(order._id), { userId: auth.id, note: 'Retour après livraison échouée' });
+    await audit({ action: 'order.return_confirmed', userId: auth.id, entity: 'Order', entityId: String(order._id), metadata: r });
+    return claimed;
   },
 
   /** Retrait en pharmacie : le pharmacien saisit le code présenté par le patient. */

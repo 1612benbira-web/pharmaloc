@@ -25,6 +25,7 @@ export const demoPayoutProvider: PayoutProvider = {
 const providers: Record<string, PayoutProvider> = { demo: demoPayoutProvider };
 export const registerPayoutProvider = (p: PayoutProvider) => { providers[p.name] = p; };
 /** Choisi par PAYOUT_PROVIDER (lu à chaque appel). Par défaut : demo. */
+export const isKnownPayoutProvider = (name: string) => name in providers;
 export const activePayoutProvider = (): PayoutProvider => providers[process.env.PAYOUT_PROVIDER ?? 'demo'] ?? demoPayoutProvider;
 
 /** « +221 77 123 45 67 » -> « +221 •• ••• •• 67 » : on ne conserve jamais le numéro complet dans l'historique. */

@@ -16,6 +16,7 @@ import { paymentsRoutes } from '../modules/payments/payments.routes';
 import { dashboardRoutes } from '../modules/dashboard/dashboard.routes';
 import { auditRoutes } from '../modules/audit/audit.routes';
 import { settlementsRoutes } from '../modules/settlements/settlements.routes';
+import { integrationsRoutes } from '../modules/integrations/integrations.routes';
 
 export const apiRouter = Router();
 
@@ -43,5 +44,6 @@ apiRouter.use('/delivery-assignments', deliveryAssignmentsRoutes);
 apiRouter.use('/agents', agentsRoutes);
 apiRouter.use('/payments', paymentsRoutes);
 apiRouter.use('/settlements', settlementsRoutes);
+apiRouter.use('/integrations', integrationsRoutes);
 apiRouter.use('/dashboard', dashboardRoutes);
 apiRouter.use('/audit-logs', auditRoutes);

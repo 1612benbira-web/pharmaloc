@@ -8,12 +8,14 @@ import { DeliveryAgent } from '../../models/DeliveryAgent';
 import type { LoginInput, RegisterCourierInput, RegisterInput, RegisterPharmacyInput } from './auth.validators';
 import type { UserDoc } from '../../models/User';
 
-// Hash factice pour égaliser le temps de réponse quand l'email n'existe pas
-const DUMMY_HASH = bcrypt.hashSync('dummy-password-1', 4);
+// Hash factice pour égaliser le temps de réponse quand l'email n'existe pas.
+// IMPORTANT : même coût que les vrais hashes, sinon la différence de durée (1 ms contre ~340 ms au coût 12)
+// révèle quels emails existent.
+export const DUMMY_HASH = bcrypt.hashSync('dummy-password-1', env.BCRYPT_ROUNDS);
 
 export type PublicUser = { id: string } & Record<string, unknown>;
 
-function session(user: UserDoc) {
+export function session(user: UserDoc) {
   const tokens = issueTokens({ id: String(user._id), role: user.role, tokenVersion: user.tokenVersion ?? 0 });
   const publicUser = user.toJSON() as unknown as PublicUser;
   return { user: publicUser, ...tokens };

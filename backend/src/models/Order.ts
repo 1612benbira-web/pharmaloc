@@ -33,6 +33,13 @@ const orderSchema = new Schema(
     paymentMethod: { type: String, enum: ['mobile_money', 'online', 'cash_on_delivery', 'cash_on_pickup'], required: true },
     paymentStatus: { type: String, enum: ['unpaid', 'pending', 'paid', 'refunded'], default: 'unpaid' },
     prescriptionRequired: { type: Boolean, default: false },
+    // Ordonnance : le pharmacien atteste l'avoir vérifiée AVANT de pouvoir marquer la commande « prête ».
+    prescriptionVerified: { type: Boolean, default: false },
+    prescriptionVerifiedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    prescriptionVerifiedAt: { type: Date },
+    // Livraison échouée après récupération : la marchandise doit revenir en pharmacie (retour en stock confirmé par le pharmacien).
+    returnStatus: { type: String, enum: ['pending', 'restocked'] },
+    codeUnlocks: { type: Number, default: 0 },
     stockReserved: { type: Boolean, default: false },
     stockConsumed: { type: Boolean, default: false },
     codeAttempts: { type: Number, default: 0 },

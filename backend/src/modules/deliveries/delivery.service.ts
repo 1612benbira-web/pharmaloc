@@ -5,6 +5,7 @@ import { Order } from '../../models/Order';
 import { Pharmacy } from '../../models/Pharmacy';
 import { AppError } from '../../utils/AppError';
 import { oid } from '../../utils/ids';
+import { logger } from '../../utils/logger';
 import { audit } from '../../services/audit.service';
 import { notify } from '../../services/notification.service';
 import { eventBus } from '../../events/eventBus';
@@ -13,6 +14,8 @@ import type { AuthUser } from '../../middleware/auth';
 import { User } from '../../models/User';
 import { PRIVATE_FIELDS, UNSET_PRIVATE } from './privacy';
 import { settlementService } from '../settlements/settlement.service';
+import { notifyAvailableCouriers } from './dispatch';
+import { paymentService } from '../payments/payment.service';
 import { isValidPhone, normalizePhone, PHONE_MESSAGE } from '../../utils/phone';
 
 export const MAX_ACTIVE_DELIVERIES = 3;
@@ -42,17 +45,31 @@ export const deliveryService = {
     return DeliveryAgent.findOneAndUpdate({ userId: oid(userId) }, { $set: set, $setOnInsert: { userId: oid(userId) } }, { upsert: true, new: true });
   },
 
+  /**
+   * Demandes ouvertes, visibles de TOUS les livreurs disponibles AVANT acceptation : vue minimale.
+   * Ni adresse précise ni coordonnées du patient, ni noms de médicaments (donnée de santé) :
+   * seulement le quartier, le nombre d'articles, la distance et les frais. Le détail n'est accessible
+   * qu'au livreur qui a accepté (GET /deliveries/mine).
+   */
   async listAvailable(userId: string) {
     const agent = await DeliveryAgent.findOne({ userId: oid(userId) }).lean();
     if (!agent?.isAvailable) return [];
-    const deliveries = await Delivery.find({ status: 'searching' }).sort({ createdAt: 1 }).limit(50).lean();
+    const deliveries = await Delivery.find({ status: 'searching' }).select('pharmacyId orderId createdAt').sort({ createdAt: 1 }).limit(50).lean();
     const pharmacies = await Pharmacy.find({ _id: { $in: deliveries.map((d) => d.pharmacyId) } }).select('name address neighborhood').lean();
-    const orders = await Order.find({ _id: { $in: deliveries.map((d) => d.orderId) } }).select('totalAmount deliveryFee deliveryDistanceKm items').lean();
-    return deliveries.map((d) => ({
-      ...d,
-      pharmacy: pharmacies.find((p) => String(p._id) === String(d.pharmacyId)),
-      order: orders.find((o) => String(o._id) === String(d.orderId)),
-    }));
+    const orders = await Order.find({ _id: { $in: deliveries.map((d) => d.orderId) } }).select('deliveryFee deliveryDistanceKm items.quantity addressSnapshot.neighborhood addressSnapshot.city').lean();
+    return deliveries.map((d) => {
+      const o = orders.find((x) => String(x._id) === String(d.orderId));
+      const snap = (o?.addressSnapshot ?? {}) as { neighborhood?: string; city?: string };
+      return {
+        _id: d._id,
+        createdAt: d.createdAt,
+        pharmacy: pharmacies.find((p) => String(p._id) === String(d.pharmacyId)),
+        deliveryArea: [snap.neighborhood, snap.city].filter(Boolean).join(', ') || undefined,
+        itemCount: o?.items?.length ?? 0,
+        deliveryFee: o?.deliveryFee ?? 0,
+        deliveryDistanceKm: o?.deliveryDistanceKm,
+      };
+    });
   },
 
   /** Acceptation : prise atomique (un seul livreur peut obtenir la livraison). */
@@ -79,6 +96,66 @@ export const deliveryService = {
     await DeliveryAssignment.create({ deliveryId: delivery._id, orderId: delivery.orderId, agentId: oid(auth.id) });
     await audit({ action: 'delivery.accept', userId: auth.id, entity: 'Delivery', entityId: String(delivery._id) });
     return delivery;
+  },
+
+  /**
+   * Le livreur abandonne une livraison acceptée AVANT de l'avoir récupérée (rien n'est encore vendu) :
+   * la livraison retourne dans la liste des demandes et les livreurs proches sont prévenus.
+   */
+  async release(deliveryId: string, auth: AuthUser) {
+    const d = await mine(deliveryId, auth);
+    if (d.status !== 'assigned') throw AppError.conflict('Vous ne pouvez abandonner qu’avant d’avoir récupéré la commande (ensuite : signalez un échec de livraison)');
+    const agentId = d.deliveryAgentId;
+    const freed = await Delivery.findOneAndUpdate(
+      { _id: d._id, status: 'assigned' },
+      { $set: { status: 'searching' }, $unset: { deliveryAgentId: 1, ...UNSET_PRIVATE } },
+      { new: true },
+    );
+    if (!freed) throw AppError.conflict('La livraison a changé d’état, rechargez la page');
+    const order = await Order.findOneAndUpdate(
+      { _id: d.orderId, status: 'assigned' },
+      { $set: { status: 'ready' }, $push: { statusHistory: { status: 'ready', at: new Date(), by: 'DELIVERY_AGENT' } } },
+      { new: true },
+    );
+    if (!order) logger.error('Abandon de livraison : commande non revenue à « prête »', { deliveryId });
+    await DeliveryAssignment.updateOne({ deliveryId: d._id, agentId, status: 'accepted' }, { $set: { status: 'released' } });
+    const pharmacy = await Pharmacy.findById(d.pharmacyId).lean();
+    if (order) {
+      await notify.pharmacy(order.pharmacyId, { type: 'delivery.released', title: 'Livreur désisté', message: 'Le livreur a abandonné la livraison : un autre livreur est recherché.', data: { orderId: String(order._id) } });
+      await notify.user(order.userId, { type: 'delivery.released', title: 'Nouveau livreur recherché', message: 'Votre livreur n’est plus disponible. Nous en cherchons un autre, votre commande est conservée.', data: { orderId: String(order._id) } });
+      await notifyAvailableCouriers(pharmacy, String(order._id));
+    }
+    await audit({ action: 'delivery.release', userId: auth.id, entity: 'Delivery', entityId: String(d._id) });
+    return freed;
+  },
+
+  /**
+   * Livraison ÉCHOUÉE après récupération (client injoignable, refus, incident) : la commande est annulée,
+   * l'argent encaissé en ligne est remboursé, la marchandise doit revenir en pharmacie (retour en stock
+   * confirmé ensuite par le pharmacien : le stock avait déjà été vendu à la récupération).
+   */
+  async fail(deliveryId: string, auth: AuthUser, reason: string) {
+    const d = await mine(deliveryId, auth);
+    if (!['picked_up', 'in_delivery'].includes(d.status)) throw AppError.conflict('Un échec ne peut être signalé qu’après la récupération de la commande');
+    const agentId = d.deliveryAgentId;
+    const claimed = await Delivery.findOneAndUpdate(
+      { _id: d._id, status: { $in: ['picked_up', 'in_delivery'] } },
+      { $set: { status: 'cancelled' }, $unset: UNSET_PRIVATE },
+      { new: true },
+    );
+    if (!claimed) throw AppError.conflict('La livraison a changé d’état, rechargez la page');
+    const order = await Order.findOneAndUpdate(
+      { _id: d.orderId, status: { $in: ['picked_up', 'in_delivery'] } },
+      { $set: { status: 'cancelled', cancelledBy: 'courier', cancelReason: `Livraison échouée : ${reason}`, returnStatus: 'pending' }, $push: { statusHistory: { status: 'cancelled', at: new Date(), by: 'courier' } } },
+      { new: true },
+    );
+    if (!order) throw AppError.conflict('Le statut de la commande a changé, rechargez la page');
+    await paymentService.refundPayment(String(order._id));
+    await DeliveryAssignment.updateOne({ deliveryId: d._id, agentId }, { $set: { status: 'failed' } });
+    await notify.user(order.userId, { type: 'order.delivery_failed', title: 'Livraison échouée', message: `Votre commande n’a pas pu vous être livrée (${reason}). Si vous l’avez payée en ligne, elle est remboursée.`, data: { orderId: String(order._id) } });
+    await notify.pharmacy(order.pharmacyId, { type: 'order.return_pending', title: 'Retour à confirmer', message: `Livraison échouée (${reason}). Dès que le livreur vous a rendu la marchandise, confirmez le retour pour la remettre en stock.`, data: { orderId: String(order._id) } });
+    await audit({ action: 'delivery.fail', userId: auth.id, entity: 'Delivery', entityId: String(d._id), metadata: { reason } });
+    return claimed;
   },
 
   /** Le livreur récupère la commande : c'est ici que le stock sort définitivement (vente). */

@@ -1,0 +1,11 @@
+{
+  "name": "pharmaloc-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agent local PharmaLoc : lit le stock du logiciel de la pharmacie (base en lecture seule ou export CSV) et l'envoie à PharmaLoc en HTTPS.",
+  "type": "module",
+  "bin": { "pharmaloc-agent": "./pharmaloc-agent.mjs" },
+  "engines": { "node": ">=22.5" },
+  "scripts": { "check": "node pharmaloc-agent.mjs check", "once": "node pharmaloc-agent.mjs once", "start": "node pharmaloc-agent.mjs run" },
+  "license": "UNLICENSED"
+}

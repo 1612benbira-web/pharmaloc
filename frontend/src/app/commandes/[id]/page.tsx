@@ -112,7 +112,7 @@ function Tracking() {
           {o.deliveryCode && <Card className="text-center"><p className="text-xs uppercase tracking-wide text-ink/50">{o.deliveryType === 'delivery' ? 'Code de livraison' : 'Code de retrait'}</p><p className="my-2 font-mono text-4xl font-extrabold tracking-widest text-brand-700">{o.deliveryCode}</p><p className="text-xs text-ink/60">À communiquer uniquement à la réception de votre commande.</p></Card>}
           <Card className="text-sm"><p><b>Paiement :</b> {PAY_LABEL[o.paymentMethod]} · {o.paymentStatus === 'paid' ? 'payé' : o.paymentStatus === 'refunded' ? 'remboursé' : 'à régler'}</p>
             {o.payments?.[0]?.mode === 'DEMO' && <p className="mt-1 text-xs text-amber-700">Mode DEMO : aucun argent réel.</p>}
-            {o.prescriptionRequired && <p className="mt-2 text-amber-700">⚠ Une ordonnance sera demandée par la pharmacie.</p>}
+            {o.prescriptionRequired && (o.prescriptionVerified ? <p className="mt-2 text-brand-700">✓ Ordonnance vérifiée par la pharmacie.</p> : <p className="mt-2 text-amber-700">⚠ La pharmacie doit vérifier votre ordonnance avant de préparer cette commande : gardez-la à portée de main.</p>)}
             {o.pharmacy && <p className="mt-2 text-ink/60">{o.pharmacy.address}{o.pharmacy.phone && ` · ${o.pharmacy.phone}`}</p>}</Card>
           {o.deliveryType === 'delivery' && ['assigned', 'picked_up', 'in_delivery'].includes(o.status) && <PhoneSharing orderId={id} delivery={o.delivery} onChange={reload} />}
           {o.deliveryType === 'delivery' && ['assigned', 'picked_up', 'in_delivery'].includes(o.status) && <ShareLocation orderId={id} sharedAt={o.delivery?.patientLocationAt} onChange={reload} />}

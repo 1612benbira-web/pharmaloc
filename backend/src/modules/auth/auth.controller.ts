@@ -4,6 +4,7 @@ import { audit } from '../../services/audit.service';
 import { userRepository } from '../users/user.repository';
 import { AppError } from '../../utils/AppError';
 import { notify } from '../../services/notification.service';
+import { accountService } from './account.service';
 
 export const authController = {
   async register(req: Request, res: Response) {
@@ -45,6 +46,31 @@ export const authController = {
     await authService.logout(req.auth!.id);
     await audit({ action: 'auth.logout', userId: req.auth!.id, req });
     res.status(204).end();
+  },
+
+  async changePassword(req: Request, res: Response) {
+    const result = await accountService.changePassword(req.auth!.id, req.body.currentPassword, req.body.newPassword);
+    await audit({ action: 'auth.password_changed', userId: req.auth!.id, req });
+    res.json({ data: result });
+  },
+
+  async forgotPassword(req: Request, res: Response) {
+    await accountService.requestReset(req.body.email, req);
+    // réponse identique que le compte existe ou non
+    res.status(202).json({ data: { ok: true } });
+  },
+
+  async resetPassword(req: Request, res: Response) {
+    res.json({ data: await accountService.resetPassword(req.body.token, req.body.newPassword) });
+  },
+
+  async exportData(req: Request, res: Response) {
+    await audit({ action: 'auth.data_exported', userId: req.auth!.id, req });
+    res.json({ data: await accountService.exportData(req.auth!.id) });
+  },
+
+  async deleteAccount(req: Request, res: Response) {
+    res.json({ data: await accountService.deleteAccount(req.auth!.id, req.body.password) });
   },
 
   async me(req: Request, res: Response) {

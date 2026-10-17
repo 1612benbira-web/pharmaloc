@@ -6,8 +6,8 @@
 Node.js 20+ · **MongoDB 6+ réel** (pas une base « compatible » en production) · une URL publique en HTTPS.
 
 ## Variables d'environnement
-**Backend** (`backend/.env.example`) : `NODE_ENV=production`, `PORT`, `MONGODB_URI`, `JWT_ACCESS_SECRET` et `JWT_REFRESH_SECRET` (**32+ caractères aléatoires, distincts** : `openssl rand -hex 32`), `CORS_ORIGINS` (URL **exacte** du frontend), `BCRYPT_ROUNDS=12`, `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX`.
-**Frontend** : `NEXT_PUBLIC_API_URL=https://<api>/api`, lue **au build** : la définir avant `npm run build`. Optionnelles (cartes) : `NEXT_PUBLIC_TILE_URL`, `NEXT_PUBLIC_TILE_ATTRIBUTION`, `NEXT_PUBLIC_CONTACT_EMAIL` (voir `CARTOGRAPHIE.md`). Si un proxy (Nginx…) est placé devant le frontend, **ne pas lui faire envoyer `Referrer-Policy: no-referrer`** : les tuiles OpenStreetMap seraient refusées.
+**Backend** (`backend/.env.example`) : `NODE_ENV=production`, `PORT`, `MONGODB_URI`, `JWT_ACCESS_SECRET` et `JWT_REFRESH_SECRET` (**32+ caractères aléatoires, distincts** : `openssl rand -hex 32`), `PAYMENT_PROVIDER` / `PAYOUT_PROVIDER` (un nom **inconnu fait échouer le démarrage** ; `demo` en production est signalé dans les logs), `INTEGRATION_ENCRYPTION_KEY` (chiffre les identifiants d'API de logiciels tiers ; `openssl rand -hex 32` ; **à sauvegarder** : sans elle les identifiants enregistrés sont illisibles), `INTEGRATION_SECRET` (optionnel, secrets de webhook), `DISPATCH_RADIUS_KM` (rayon de notification des livreurs, 20 par défaut), `AUTH_RATE_LIMIT_MAX` / `LOGIN_RATE_LIMIT_MAX`, `ORDER_CODE_SECRET` (32+ caractères, distinct des secrets JWT : changer `JWT_ACCESS_SECRET` invalide sinon les codes en cours), `CORS_ORIGINS` (URL **exacte** du frontend), `BCRYPT_ROUNDS=12`, `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX`.
+**Frontend** : `NEXT_PUBLIC_API_URL=https://<api>/api`, lue **au build** : la définir avant `npm run build`. `NEXT_PUBLIC_DEMO_MODE=true` (également lue au build) affiche les boutons de connexion rapide DEMO, **admin compris** : à réserver à l'environnement de démonstration du jury, sur une base de données fictives, jamais sur une base contenant de vraies données. Optionnelles (cartes) : `NEXT_PUBLIC_TILE_URL`, `NEXT_PUBLIC_TILE_ATTRIBUTION`, `NEXT_PUBLIC_CONTACT_EMAIL` (voir `CARTOGRAPHIE.md`). Si un proxy (Nginx…) est placé devant le frontend, **ne pas lui faire envoyer `Referrer-Policy: no-referrer`** : les tuiles OpenStreetMap seraient refusées.
 
 ## Procédure
 ```bash
@@ -35,3 +35,10 @@ Produit(s) Datacloud utilisé(s) : ________ · URL publique du frontend : ______
 
 ## Checklist avant soumission
 Build prod OK · tests OK · secrets réels · seed DEMO chargé · comptes testés · LICENSES.md à jour · AI_USAGE.md complété · URL publique testée depuis un autre réseau.
+
+
+## Intégration continue
+`.github/workflows/ci.yml` : à chaque push, typecheck + tests backend **sur un vrai MongoDB 7** (avec `MONGO_REAL=1`, donc le test de concurrence anti-survente), build frontend, `npm audit`. Vérifiez le premier passage vert dans l'onglet *Actions* de GitHub : c'est la seule exécution du test de concurrence sur un vrai MongoDB.
+
+## Tâche d'entretien
+L'API exécute toutes les 15 min : lots expirés, alertes, rattrapage des répartitions manquantes, reprise des versements bloqués, annulation des commandes jamais finalisées. Sur un hébergement qui met l'API en veille (offres gratuites), elle ne tourne que lorsque l'API est réveillée.

@@ -6,7 +6,7 @@ const assignmentSchema = new Schema(
     deliveryId: { type: Schema.Types.ObjectId, ref: 'Delivery', required: true, index: true },
     orderId: { type: Schema.Types.ObjectId, ref: 'Order', required: true },
     agentId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    status: { type: String, enum: ['accepted', 'completed', 'cancelled'], default: 'accepted' },
+    status: { type: String, enum: ['accepted', 'completed', 'cancelled', 'released', 'failed'], default: 'accepted' },
     acceptedAt: { type: Date, default: Date.now },
     completedAt: { type: Date },
   },

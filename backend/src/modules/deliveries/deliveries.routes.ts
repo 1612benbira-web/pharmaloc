@@ -13,6 +13,8 @@ import { deliveryService, forViewer } from './delivery.service';
 import { assertCanView } from '../orders/order.service';
 import { phoneField } from '../../utils/phone';
 import { settlementService } from '../settlements/settlement.service';
+import { audit } from '../../services/audit.service';
+import { notify } from '../../services/notification.service';
 
 const codeSchema = z.object({ code: z.string().regex(/^\d{6}$/, 'Code à 6 chiffres') }).strict();
 const locationSchema = z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).strict();
@@ -50,6 +52,14 @@ deliveriesRoutes.get('/:id', validate({ params: idParams }), asyncHandler(async 
 deliveriesRoutes.post('/:id/pickup', authorize('DELIVERY_AGENT'), validate({ params: idParams }), asyncHandler(async (req: Request, res: Response) => {
   res.json({ data: await deliveryService.pickup(String(req.params.id), req.auth!) });
 }));
+/** Abandon avant récupération (la livraison retourne dans la liste des demandes). */
+deliveriesRoutes.post('/:id/release', authorize('DELIVERY_AGENT'), validate({ params: idParams }), asyncHandler(async (req: Request, res: Response) => {
+  res.json({ data: await deliveryService.release(String(req.params.id), req.auth!) });
+}));
+/** Échec de livraison après récupération (motif obligatoire) : commande annulée, remboursement, retour en pharmacie. */
+deliveriesRoutes.post('/:id/fail', authorize('DELIVERY_AGENT'), validate({ params: idParams, body: z.object({ reason: z.string().trim().min(3, 'Motif obligatoire').max(200) }).strict() }), asyncHandler(async (req: Request, res: Response) => {
+  res.json({ data: await deliveryService.fail(String(req.params.id), req.auth!, req.body.reason) });
+}));
 deliveriesRoutes.post('/:id/start', authorize('DELIVERY_AGENT'), validate({ params: idParams }), asyncHandler(async (req: Request, res: Response) => {
   res.json({ data: await deliveryService.start(String(req.params.id), req.auth!) });
 }));
@@ -79,7 +89,12 @@ agentsRoutes.get('/me', authorize('DELIVERY_AGENT'), asyncHandler(async (req: Re
 agentsRoutes.patch('/me', authorize('DELIVERY_AGENT'), validate({ body: availabilitySchema }), asyncHandler(async (req: Request, res: Response) => {
   const profile = await deliveryService.setAvailability(req.auth!.id, req.body);
   // compte de réception renseigné : les versements en attente partent aussitôt
-  if (req.body.payoutOperator || req.body.payoutPhone) await settlementService.retryFor({ recipientType: 'COURIER', recipientId: req.auth!.id });
+  if (req.body.payoutOperator || req.body.payoutPhone) {
+    // changement du compte de réception : tracé (sans le numéro) et le titulaire est prévenu
+    await audit({ action: 'agent.payout_account_changed', userId: req.auth!.id, entity: 'User', entityId: req.auth!.id, metadata: { operator: req.body.payoutOperator }, req });
+    await notify.user(req.auth!.id, { type: 'account.payout_changed', title: 'Compte de réception modifié', message: 'Votre compte Wave / Orange Money de réception a été modifié. Si ce n’est pas vous, changez votre mot de passe et contactez l’administrateur.' });
+    await settlementService.retryFor({ recipientType: 'COURIER', recipientId: req.auth!.id });
+  }
   res.json({ data: profile });
 }));
 agentsRoutes.get('/', authorize('ADMIN'), asyncHandler(async (_req: Request, res: Response) => {

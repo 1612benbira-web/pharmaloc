@@ -31,3 +31,19 @@
 
 ## Session 3 (suite 3) - Répartition automatique de l'argent
 **Demande** : le livreur garde les frais ; en paiement Wave/Orange Money, répartition automatique à la validation de la livraison. **Fait** : D-27 à D-30, 18 tests de répartition, pages Paiements/Mes gains/Finances. **Limite assumée** : paiements et versements en DEMO, aucun argent réel (le branchement d'un vrai prestataire demande compte pro, API, KYC, avis juridique). **Vérifié** : 159 tests, seed (4 cas de répartition), builds. **Non vérifié** : rendu navigateur des nouvelles pages.
+
+## Session 4 - 2026-10-16 - Audit complet et correctifs du lot 1
+**Demande** : audit complet du depot (zip + GitHub). **Constats** : voir PROGRESS.md (audit). Depot GitHub **public** (le journal le disait prive), site Vercel affiche dans « About », comptes DEMO publies.
+**Fait** : D-31 a D-34 ; 162 tests (FerretDB) ; typecheck et builds OK ; `npm audit` : 0 vulnerabilite (prod).
+**Non verifie** : navigateur, Docker, MongoDB reel, site en ligne, diff zip/GitHub commit par commit.
+**Prochaine etape** : ordonnance verifiee + deverrouillage/echec de livraison (lot 2), puis mot de passe oublie.
+
+## Session 5 - 2026-10-17 - Audit, lot 2 : toutes les étapes restantes
+**Fait** : voir PROGRESS.md (lot 2) et D-35 à D-39. Backend : 183 tests (FerretDB), typecheck OK ; frontend : tsc + build OK, 9 pages servies (HTTP 200), en-têtes vérifiés ; API réelle démarrée sur seed (health, export, catalogue 403, agrément masqué, démarrage refusé si fournisseur inconnu).
+**Constat honnête** : le test de concurrence anti-survente échoue sur FerretDB (10 réservations sur 10 au lieu de 3) : attendu, FerretDB ne garantit pas l'atomicité ; la preuve sur MongoDB réel passe par la CI (`.github/workflows/ci.yml`).
+**Non vérifié** : interface dans un navigateur, Docker, site en ligne, CSP réelle.
+
+## Session 6 - 2026-10-17 - Connexion aux logiciels de pharmacie (cas A, B, C)
+**Fait** : voir D-40, D-41 et PROGRESS.md. 209 tests, typecheck et build OK ; essai réel : API + `pharmaloc-agent.mjs init/check/once` (3 cycles : complet, rien, 1 changement) + webhook signé (valide, rejoué, mauvaise signature, horodatage périmé).
+**Incident utile** : FerretDB n'implémente pas les index TTL : remplacés par une purge d'entretien (plus portable).
+**Non vérifié** : voir PROGRESS.md.

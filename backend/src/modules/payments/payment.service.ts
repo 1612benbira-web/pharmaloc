@@ -4,6 +4,8 @@ import { Payment } from '../../models/Payment';
 import { AppError } from '../../utils/AppError';
 import { oid } from '../../utils/ids';
 import { eventBus } from '../../events/eventBus';
+import { logger } from '../../utils/logger';
+import { notify } from '../../services/notification.service';
 
 export type PaymentMethod = 'mobile_money' | 'online' | 'cash_on_delivery' | 'cash_on_pickup';
 type ProviderStatus = 'pending' | 'paid' | 'failed';
@@ -37,6 +39,7 @@ export const demoProvider: PaymentProvider = {
 };
 
 const providers: Record<string, PaymentProvider> = { demo: demoProvider };
+export const isKnownPaymentProvider = (name: string) => name in providers;
 const active = (): PaymentProvider => providers[process.env.PAYMENT_PROVIDER ?? 'demo'] ?? demoProvider;
 
 /** Abstraction PaymentService (cahier des charges §13). */
@@ -82,18 +85,33 @@ export const paymentService = {
     return payment;
   },
 
-  /** Rembourse les paiements encaissés d'une commande (annulation). */
+  /**
+   * Rembourse les paiements encaissés d'une commande (annulation). Un remboursement qui échoue n'est JAMAIS
+   * silencieux : il est journalisé et les administrateurs sont alertés pour un traitement manuel ; la commande
+   * n'est alors pas marquée « remboursée ». Retourne le nombre de paiements effectivement remboursés.
+   */
   async refundPayment(orderId: string) {
     const paid = await Payment.find({ orderId: oid(orderId), status: 'paid' });
+    let refunded = 0;
     for (const p of paid) {
-      if (p.providerReference && (await active().refund(p.providerReference, p.amount))) {
+      let ok = false;
+      try {
+        ok = !!p.providerReference && (await active().refund(p.providerReference, p.amount));
+      } catch (err) {
+        logger.error('Remboursement en erreur', { orderId, paymentId: String(p._id), error: String(err) });
+      }
+      if (ok) {
         p.status = 'refunded';
         p.refundedAt = new Date();
         await p.save();
+        refunded++;
+      } else {
+        logger.error('Remboursement impossible', { orderId, paymentId: String(p._id) });
+        await notify.admins({ type: 'payment.refund_failed', title: 'Remboursement à traiter', message: `Le remboursement de ${p.amount} FCFA (commande ${orderId}) a échoué : à traiter manuellement.`, data: { orderId, paymentId: String(p._id) } });
       }
     }
-    if (paid.length) await Order.updateOne({ _id: oid(orderId) }, { $set: { paymentStatus: 'refunded' } });
-    return paid.length;
+    if (paid.length && refunded === paid.length) await Order.updateOne({ _id: oid(orderId) }, { $set: { paymentStatus: 'refunded' } });
+    return refunded;
   },
 
   /** Encaissement des paiements en espèces à la livraison / au retrait. */

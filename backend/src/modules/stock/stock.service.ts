@@ -108,12 +108,63 @@ export const stockService = {
     };
   },
 
-  /** Annule une entrée (compensation d'une réception partielle). N'écrit pas de mouvement : supprime celui d'origine. */
+  /**
+   * Annule une entrée (compensation d'une réception partielle). Le mouvement d'origine est CONSERVÉ :
+   * un mouvement compensatoire négatif est ajouté (l'historique n'est jamais réécrit).
+   */
   async rollbackReceive(r: { stockId: string; batchId: string; movementId: string }, quantity: number) {
     await StockBatch.updateOne({ _id: r.batchId }, { $inc: { quantity: -quantity } });
-    await Stock.updateOne({ _id: r.stockId }, { $inc: { quantity: -quantity, available: -quantity } });
-    await StockMovement.deleteOne({ _id: r.movementId });
+    const prev = await Stock.findOneAndUpdate({ _id: r.stockId }, { $inc: { quantity: -quantity, available: -quantity } }, { new: false });
+    if (prev) {
+      await StockMovement.create({
+        ...baseMovement(prev, { reference: 'ROLLBACK', note: 'Annulation d’une réception partielle' }),
+        batchId: oid(r.batchId),
+        type: 'adjustment',
+        quantity: -quantity,
+        reservedDelta: 0,
+        previousQuantity: prev.quantity,
+        newQuantity: prev.quantity - quantity,
+        previousReserved: prev.reservedQuantity,
+        newReserved: prev.reservedQuantity,
+      });
+    }
     await alertService.refresh(r.stockId);
+  },
+
+  /**
+   * Retour en stock d'une commande dont la livraison a échoué APRÈS la récupération (le stock avait été vendu).
+   * Les unités reviennent dans les lots d'origine ; un mouvement `return` est écrit par lot. Un lot devenu
+   * expiré est aussitôt retiré par sweepExpired. L'appelant garantit l'unicité (drapeau atomique sur la commande).
+   */
+  async returnSale(orderId: string, ctx: Ctx = {}) {
+    const sales = await StockMovement.find({ orderId: oid(orderId), type: 'sale' }).lean();
+    const touched = new Set<string>();
+    let units = 0;
+    let pharmacyId: string | undefined;
+    for (const m of sales) {
+      const q = -m.quantity;
+      if (!(q > 0)) continue;
+      if (m.batchId) await StockBatch.updateOne({ _id: m.batchId }, { $inc: { quantity: q } });
+      const prev = await Stock.findOneAndUpdate({ _id: m.stockId }, { $inc: { quantity: q, available: q } }, { new: false });
+      if (!prev) continue;
+      await StockMovement.create({
+        ...baseMovement(prev, { ...ctx, orderId, reference: `RETURN-${orderId}` }),
+        batchId: m.batchId,
+        type: 'return',
+        quantity: q,
+        reservedDelta: 0,
+        previousQuantity: prev.quantity,
+        newQuantity: prev.quantity + q,
+        previousReserved: prev.reservedQuantity,
+        newReserved: prev.reservedQuantity,
+      });
+      touched.add(String(prev._id));
+      pharmacyId = String(prev.pharmacyId);
+      units += q;
+    }
+    if (pharmacyId) await stockService.sweepExpired(pharmacyId);
+    for (const id of touched) await alertService.refresh(id);
+    return { units, stocks: touched.size };
   },
 
   /** Réserve des unités pour une commande. Échoue (409) si le disponible est insuffisant. */

@@ -5,3 +5,6 @@ process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-test-refresh-secret-5678';
 process.env.BCRYPT_ROUNDS = '4';
 process.env.RATE_LIMIT_MAX = '100000';
 process.env.AUTH_RATE_LIMIT_MAX = '100000';
+process.env.LOGIN_RATE_LIMIT_MAX = '100000';
+process.env.INBOUND_RATE_LIMIT_MAX = '100000';
+process.env.INTEGRATION_ENCRYPTION_KEY = '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
