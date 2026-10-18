@@ -56,3 +56,6 @@ Incident : l'admin ne voyait pas de demande ; causes probables = test sur une au
 
 ## Session 9 - 2026-10-18 - Audit du 404 sur /users/reset-requests (Render)
 Constat vérifié : commit 5030aaf contient la route, CI#3 verte sur MongoDB réel, démarrage local en NODE_ENV=production via `npm run build` + `node dist/server.js` répond 200 : **aucun défaut de code trouvé**. Cause non établie : Render sert une autre build que 5030aaf, ou la prise en compte n'a pas eu lieu. Je n'ai pas pu interroger Render (robots.txt). Mesure prise : D-44 (version dans /api/health). Erreur reconnue : un 401 sous /api/users/* ne prouve pas l'existence de la route. 220 tests.
+
+## Session 10 - 2026-10-18 - Règlement officiel collé : calendrier corrigé
+L'équipe a collé le règlement officiel (art. 1-13 + annexe 1). **Date limite de soumission : 25 oct 2026, 17 h 00 (Dakar = GMT)** et non le 31 oct ; vote des pairs 25 oct 18 h → 26 oct 23 h 59 (non 1-2 nov) ; remise Datacloud **-40 %** jusqu'à la clôture (non -70 %). `memory/REGLEMENT_CADEV.md`, `PROGRESS.md`, `AI_USAGE.md` (déclaration complétée) et `LICENSES.md` (rescan) mis à jour. Point bloquant relevé : **déploiement Datacloud obligatoire (recevabilité)**, aujourd'hui Render + Vercel + Atlas. Prix / cession des droits : absents du texte collé, à relire sur la plateforme.

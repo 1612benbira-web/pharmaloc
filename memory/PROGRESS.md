@@ -1,7 +1,7 @@
 # PROGRESS - état réel du projet
 
 Légende : [x] fait ET testé · [~] partiel / non vérifié · [ ] à faire. Dernière mise à jour : 2026-10-10 (session 3).
-**Deadline de soumission : 31 oct 2026 à 17 h 00 (Dakar).** Voir `REGLEMENT_CADEV.md`.
+**Deadline de soumission : 25 oct 2026 à 17 h 00 (Dakar = GMT)** ; vote des pairs 25 oct 18 h → 26 oct 23 h 59 (OBLIGATOIRE pour chaque membre). Voir `REGLEMENT_CADEV.md` (corrigé le 2026-10-18 d'après le texte officiel).
 
 ## Phases 1 à 5 + seed : TERMINÉES côté backend (89 tests verts + 1 test de concurrence réservé à MongoDB réel)
 - [x] P1 Fondations : auth (register patient / login / refresh / logout / me), RBAC serveur, users admin, audit, sécurité, health
@@ -56,3 +56,14 @@ Signalements (admin) ; téléversement d'ordonnance ; cookies httpOnly ; 2FA ; p
 - [x] Backend `modules/integrations/*` + `models/Integration.ts` ; agent `agent/` ; page `/pharmacien/connexions` ; `INTEGRATIONS.md`
 - [x] Vérifié sur la pile réelle (API + agent CLI + webhook signé) ; NON vérifié : logiciel réel d'éditeur, pilotes pg/mysql2/mssql, rendu navigateur de la page, débit sur MongoDB réel avec un stock complet
 - [ ] À faire : déployer avec `INTEGRATION_ENCRYPTION_KEY` (la sauvegarder) ; tester avec le vrai logiciel d'une pharmacie pilote (formats, encodage, fréquence d'export) ; décider si les ventes PharmaLoc doivent être renvoyées au logiciel (nécessite une API d'écriture de l'éditeur)
+
+## AVANT LE 25 OCT 2026, 17 h 00 (Dakar) - liste de contrôle (règlement officiel)
+- [ ] **Datacloud** : acheter ET utiliser au moins 1 produit/service Datacloud pour le déploiement (condition de RECEVABILITÉ ; code promo -40 % jusqu'à la clôture, VPS hors Dakar exclus). Aujourd'hui l'API est sur Render, le site sur Vercel, la base sur Atlas : **insuffisant seul**.
+- [ ] Déploiement en ligne stable et rapide du 25 oct au 2 nov (Render gratuit s'endort : première requête ~1 min)
+- [ ] Parcours complet de `DEMO.md` dans un navigateur
+- [ ] Déclarations : `AI_USAGE.md` (relu et exact), `LICENSES.md` (scan du 2026-10-18 : 278 paquets, aucune GPL/LGPL/AGPL), **titularité de chaque membre**, composants tiers
+- [ ] Vérifier que le code a été créé pendant le Concours (1er commit après le 29 sept) ; déclarer tout code antérieur
+- [ ] Relire les encadrés du règlement sur la plateforme (prix, cession des droits)
+- [ ] Soumettre sur la plateforme (viser le 24 oct)
+- [ ] **25 oct 18 h → 26 oct 23 h 59 : CHAQUE membre vote** (sinon projet exclu)
+- [ ] Décider du dépôt GitHub public/privé (voir art. 9) en demandant à cadev@systalink.com comment le jury lit le code
