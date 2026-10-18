@@ -7,6 +7,7 @@ import { ALERT_LABEL, dt, fcfa, STATUS_LABEL } from '@/lib/format';
 import { LazyMap, MapView } from '@/components/MapView';
 
 const TABS = ['Aperçu', 'Demandes', 'Finances', 'Pharmacies', 'Utilisateurs', 'Livreurs', 'Audit'] as const;
+const RESET_ROLE: Record<string, string> = { PATIENT: 'Patient', PHARMACIST: 'Pharmacien', DELIVERY_AGENT: 'Livreur', ADMIN: 'Admin' };
 const ROLE_LABEL: Record<string, string> = { PATIENT: 'Patients', PHARMACIST: 'Pharmaciens', DELIVERY_AGENT: 'Livreurs', ADMIN: 'Admins' };
 
 function Admin() {
@@ -14,6 +15,8 @@ function Admin() {
   const [msg, setMsg] = useState<{ t: 'ok' | 'error'; m: string } | null>(null);
   const dash = useFetch<Obj>('/dashboard/admin', 30000);
   const requests = useFetch<Obj[]>('/users/requests', 20000);
+  const resetReqs = useFetch<Obj[]>('/users/reset-requests', 20000);
+  const [linkMsg, setLinkMsg] = useState<{ t: 'ok' | 'error'; m: string } | null>(null);
   const fin = useFetch<Obj>(tab === 'Finances' ? '/settlements/overview' : null, 20000);
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const pharmacies = useFetch<Obj[]>(tab === 'Pharmacies' ? '/pharmacies?all=true&limit=100' : null);
@@ -22,14 +25,16 @@ function Admin() {
   const audit = useFetch<Obj[]>(tab === 'Audit' ? '/audit-logs?limit=50' : null);
   const [nu, setNu] = useState({ firstName: '', lastName: '', email: '', password: '', role: 'PHARMACIST', pharmacyId: '' });
   /** Lien de réinitialisation à usage unique (1 h) à transmettre à la personne APRÈS avoir vérifié son identité. */
-  const resetLink = async (id: string) => {
+  const resetLink = async (id: string, fromCard = false) => {
     if (!window.confirm('Générer un lien de réinitialisation ? Ne le transmettez qu’après avoir vérifié l’identité de la personne.')) return;
     try {
       const r = await api<{ data: Obj }>(`/users/${id}/reset-token`, { method: 'POST' });
       const url = `${window.location.origin}${r.data.path}`;
       try { await navigator.clipboard.writeText(url); } catch { /* copie impossible : le lien reste affiché */ }
-      setMsg({ t: 'ok', m: `Lien à transmettre (valable 1 h, usage unique, copié dans le presse-papiers) : ${url}` });
-    } catch (e) { setMsg({ t: 'error', m: errMsg(e) }); }
+      const ok = { t: 'ok' as const, m: `Lien à transmettre (valable 1 h, usage unique, copié dans le presse-papiers) : ${url}` };
+      fromCard ? setLinkMsg(ok) : setMsg(ok);
+      resetReqs.reload();
+    } catch (e) { const bad = { t: 'error' as const, m: errMsg(e) }; fromCard ? setLinkMsg(bad) : setMsg(bad); }
   };
   const run = async (fn: () => Promise<unknown>, ok: string, reload: () => void) => { try { await fn(); setMsg({ t: 'ok', m: ok }); reload(); dash.reload(); } catch (e) { setMsg({ t: 'error', m: errMsg(e) }); } };
   const decide = (id: string, decision: 'approve' | 'reject') =>
@@ -38,6 +43,29 @@ function Admin() {
 
   return (
     <Page title="Administration" subtitle="Supervision de la plateforme">
+      {((resetReqs.data?.length ?? 0) > 0 || linkMsg) && (
+        <Card className="mb-4 border-amber-300 bg-amber-50">
+          <h2 className="font-bold">🔑 Demandes de réinitialisation de mot de passe{(resetReqs.data?.length ?? 0) > 0 && ` (${resetReqs.data!.length})`}</h2>
+          {(resetReqs.data?.length ?? 0) > 0 && <p className="mt-1 text-sm text-ink/70">Vérifiez l’identité de la personne (appel, WhatsApp…) <b>avant</b> de lui transmettre le lien. Il est valable 1 heure et ne sert qu’une fois.</p>}
+          <div className="mt-3 space-y-2">
+            {resetReqs.data?.map((r) => (
+              <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3 text-sm">
+                <div>
+                  <p><b>{r.firstName} {r.lastName}</b> <span className="text-ink/60">· {RESET_ROLE[r.role] ?? r.role}</span></p>
+                  <p className="text-ink/60">{r.email} · demandé le {dt(r.requestedAt)}</p>
+                </div>
+                <Button onClick={() => resetLink(r.id, true)}>Générer le lien</Button>
+              </div>
+            ))}
+          </div>
+          {linkMsg && (
+            <div className="mt-3 space-y-2">
+              <Notice tone={linkMsg.t}>{linkMsg.m}</Notice>
+              <Button variant="outline" onClick={() => setLinkMsg(null)}>{linkMsg.t === 'ok' ? 'J’ai transmis le lien' : 'Fermer'}</Button>
+            </div>
+          )}
+        </Card>
+      )}
       <div className="mb-4 flex flex-wrap gap-1 border-b border-brand-100">{TABS.map((t) => <button key={t} onClick={() => { setTab(t); setMsg(null); }} className={`rounded-t-lg px-4 py-2 text-sm font-semibold ${tab === t ? 'bg-brand-600 text-white' : 'text-brand-800 hover:bg-brand-50'}`}>{t}{t === 'Demandes' && !!requests.data?.length && <span className="ml-1 rounded-full bg-red-600 px-1.5 text-xs text-white">{requests.data.length}</span>}</button>)}</div>
       {msg && <div className="mb-3"><Notice tone={msg.t}>{msg.m}</Notice></div>}
 

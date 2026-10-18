@@ -25,6 +25,7 @@ Rôles : **P** = PATIENT · **PH** = PHARMACIST · **L** = DELIVERY_AGENT · **A
 | GET | /users/requests | A | File des demandes en attente (pharmacies, livreurs) avec détails |
 | POST | /users/:id/approval `{decision:"approve"\|"reject", reason?}` | A | Approuve (valide aussi la pharmacie) ou refuse (motif obligatoire, pharmacie désactivée) |
 | PATCH | /users/:id/status | A | Activer / désactiver |
+| GET | /users/reset-requests | A | Demandes « mot de passe oublié » **à traiter** (7 jours, une ligne par personne, comptes actifs) : affichées en tête de la page d'administration ; une demande est traitée dès qu'un lien est généré ou que la personne change son mot de passe |
 | POST | /users/:id/reset-token | A | Génère un lien de réinitialisation à usage unique (1 h) à transmettre après vérification d'identité |
 
 ## Catalogue, pharmacies, recherche

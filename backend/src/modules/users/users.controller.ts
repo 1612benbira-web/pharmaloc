@@ -55,6 +55,11 @@ export const usersController = {
     res.json({ data: user.toJSON() });
   },
 
+  /** Demandes « mot de passe oublié » à traiter (liste affichée en tête de la page d'administration). */
+  async resetRequests(_req: Request, res: Response) {
+    res.json({ data: await accountService.listResetRequests() });
+  },
+
   /** Génère un lien de réinitialisation à usage unique (1 h) que l'admin transmet à la personne après vérification de son identité. */
   async resetToken(req: Request, res: Response) {
     const id = String(req.params.id);

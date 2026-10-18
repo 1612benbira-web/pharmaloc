@@ -7,6 +7,7 @@ import { Order } from '../../models/Order';
 import { Address } from '../../models/Address';
 import { Notification } from '../../models/Notification';
 import { Review } from '../../models/Review';
+import { AuditLog } from '../../models/AuditLog';
 import { audit } from '../../services/audit.service';
 import { notify } from '../../services/notification.service';
 import { userRepository } from '../users/user.repository';
@@ -46,6 +47,35 @@ export const accountService = {
       }
       await audit({ action: 'auth.forgot_password', userId: String(user._id), entity: 'User', entityId: String(user._id), req });
     }
+  },
+
+  /**
+   * Demandes « mot de passe oublié » encore à traiter (7 derniers jours), une ligne par personne.
+   * Source : le journal d'audit (écrit pour tout compte actif qui fait une demande). Une demande est TRAITÉE dès qu'un
+   * lien a été généré pour la personne, ou qu'elle a changé / réinitialisé son mot de passe APRÈS sa dernière demande.
+   */
+  async listResetRequests() {
+    const since = new Date(Date.now() - 7 * 86400 * 1000);
+    const reqs = await AuditLog.find({ action: 'auth.forgot_password', createdAt: { $gte: since }, userId: { $exists: true } }).sort({ createdAt: -1 }).limit(300).lean();
+    const latest = new Map<string, Date>();
+    for (const r of reqs) { const k = String(r.userId); if (!latest.has(k)) latest.set(k, r.createdAt as Date); }
+    if (!latest.size) return [];
+    const ids = [...latest.keys()];
+    const settled = await AuditLog.find({
+      createdAt: { $gte: since },
+      $or: [{ action: 'user.reset_token_issued', entityId: { $in: ids } }, { action: { $in: ['auth.password_reset', 'auth.password_changed'] }, userId: { $in: ids } }],
+    }).select('action userId entityId createdAt').lean();
+    const settledAt = new Map<string, Date>();
+    for (const s of settled) {
+      const k = s.action === 'user.reset_token_issued' ? String(s.entityId) : String(s.userId);
+      const t = s.createdAt as Date;
+      if (!settledAt.has(k) || t > settledAt.get(k)!) settledAt.set(k, t);
+    }
+    const open = ids.filter((id) => { const d = settledAt.get(id); return !d || d < latest.get(id)!; });
+    const users = await User.find({ _id: { $in: open }, isActive: true }).select('firstName lastName email role').lean();
+    return users
+      .map((u) => ({ id: String(u._id), firstName: u.firstName, lastName: u.lastName, email: u.email, role: u.role, requestedAt: latest.get(String(u._id))! }))
+      .sort((a, b) => b.requestedAt.getTime() - a.requestedAt.getTime());
   },
 
   /** Admin : jeton à usage unique (1 h). Le jeton n'est jamais journalisé ni stocké en clair. */

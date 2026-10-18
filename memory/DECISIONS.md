@@ -86,3 +86,9 @@ Fournisseur inconnu = démarrage refusé ; DEMO en production = avertissement (p
 
 ## D-41 (2026-10-17) Choix techniques des intégrations
 Secret de webhook DÉRIVÉ (HMAC de l'id + version) : rien à stocker, rotation = version+1. Clé d'agent : seul le hachage. Identifiants d'API tierces : AES-256-GCM, clé `INTEGRATION_ENCRYPTION_KEY` (sans elle : API non protégée seulement). Pas d'index TTL (non portable) : purge à 30 jours par la tâche d'entretien. Produits sans date de péremption : lot « SYNC-SANS-DATE », péremption 2099 (pas d'alerte). Automatisation d'interface (clics simulés) refusée : fragile, risque contractuel.
+
+## D-42 (2026-10-17) Création / récupération d'un admin par ligne de commande
+`npm run admin` (service `adminAccount.upsertAdmin`) : pas de route HTTP pour créer un admin (surface d'attaque inutile). Accès à la base requis. Jamais de promotion d'un compte d'un autre rôle ; `--reset` coupe les sessions ; tracé. Complément du lien de réinitialisation généré par un admin (qui suppose qu'un admin existe encore).
+
+## D-43 (2026-10-17) Demandes de mot de passe oublié visibles en tête de l'administration
+`GET /users/reset-requests` (source : journal d'audit `auth.forgot_password`, donc indépendant des notifications). Traitée = lien généré, ou mot de passe changé/réinitialisé après la dernière demande. Fenêtre 7 jours, comptes actifs seulement, une ligne par personne. Toujours **sans e-mail** : l'alerte reste dans l'application (carte + cloche). Évolution possible : envoi d'e-mails via un fournisseur.

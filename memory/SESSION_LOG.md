@@ -47,3 +47,9 @@
 **Fait** : voir D-40, D-41 et PROGRESS.md. 209 tests, typecheck et build OK ; essai réel : API + `pharmaloc-agent.mjs init/check/once` (3 cycles : complet, rien, 1 changement) + webhook signé (valide, rejoué, mauvaise signature, horodatage périmé).
 **Incident utile** : FerretDB n'implémente pas les index TTL : remplacés par une purge d'entretien (plus portable).
 **Non vérifié** : voir PROGRESS.md.
+
+## Session 7 - 2026-10-17 - Admin par ligne de commande
+Mot de passe admin oublié : ajout de `npm run admin` (D-42), 5 tests, 214 au total. Essai réel du script (création, doublon, --reset, mot de passe faible, sans email, sans terminal). Non testé : la saisie masquée sous Windows PowerShell (terminal non disponible ici) ; repli documenté : ADMIN_PASSWORD.
+
+## Session 8 - 2026-10-17 - Liste des demandes de réinitialisation (admin)
+Incident : l'admin ne voyait pas de demande ; causes probables = test sur une autre base (locale/en ligne séparées) ou admin créé après la demande ; pas d'e-mail dans le projet. Ajout de la carte en tête de la page Administration (D-43), 5 tests, 219 au total. Vérifié sur un vrai serveur (demande, 403 patient, lien, disparition). Erreur de ma part corrigée : j'avais affirmé que les bases locale et en ligne étaient partagées (déduction fausse).
