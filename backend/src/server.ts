@@ -4,11 +4,12 @@ import { env } from './config/env';
 import { logger } from './utils/logger';
 import { runMaintenance } from './jobs/maintenance';
 import { checkPaymentConfig } from './config/paymentConfig';
+import { deployedVersion } from './routes';
 
 async function main() {
   checkPaymentConfig();
   await connectDb();
-  const server = createApp().listen(env.PORT, () => logger.info(`PharmaLoc API démarrée sur le port ${env.PORT}`));
+  const server = createApp().listen(env.PORT, () => logger.info(`PharmaLoc API démarrée sur le port ${env.PORT}`, { version: deployedVersion() }));
 
   // Entretien périodique (15 min) : lots expirés, alertes, réconciliation des règlements, reprise des versements bloqués, commandes orphelines
   const job = setInterval(() => void runMaintenance(), 15 * 60 * 1000);

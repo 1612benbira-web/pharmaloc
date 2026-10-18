@@ -92,3 +92,6 @@ Secret de webhook DÉRIVÉ (HMAC de l'id + version) : rien à stocker, rotation 
 
 ## D-43 (2026-10-17) Demandes de mot de passe oublié visibles en tête de l'administration
 `GET /users/reset-requests` (source : journal d'audit `auth.forgot_password`, donc indépendant des notifications). Traitée = lien généré, ou mot de passe changé/réinitialisé après la dernière demande. Fenêtre 7 jours, comptes actifs seulement, une ligne par personne. Toujours **sans e-mail** : l'alerte reste dans l'application (carte + cloche). Évolution possible : envoi d'e-mails via un fournisseur.
+
+## D-44 (2026-10-18) Version déployée visible dans /api/health ; *.tsbuildinfo ignorés
+Après plusieurs diagnostics par déduction qui ont fait perdre du temps (404 sur `/users/reset-requests` alors que le commit, la CI sur MongoDB réel et un démarrage local en production étaient corrects), l'API publie `version` (RENDER_GIT_COMMIT, 7 car.) dans `/api/health` et dans le journal de démarrage. Les fichiers `*.tsbuildinfo` (artefacts de compilation, versionnés par erreur) sont ajoutés au .gitignore. `next-env.d.ts` reste suivi : la CI exécute `tsc` avant `next build`.

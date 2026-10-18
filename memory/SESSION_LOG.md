@@ -53,3 +53,6 @@ Mot de passe admin oublié : ajout de `npm run admin` (D-42), 5 tests, 214 au to
 
 ## Session 8 - 2026-10-17 - Liste des demandes de réinitialisation (admin)
 Incident : l'admin ne voyait pas de demande ; causes probables = test sur une autre base (locale/en ligne séparées) ou admin créé après la demande ; pas d'e-mail dans le projet. Ajout de la carte en tête de la page Administration (D-43), 5 tests, 219 au total. Vérifié sur un vrai serveur (demande, 403 patient, lien, disparition). Erreur de ma part corrigée : j'avais affirmé que les bases locale et en ligne étaient partagées (déduction fausse).
+
+## Session 9 - 2026-10-18 - Audit du 404 sur /users/reset-requests (Render)
+Constat vérifié : commit 5030aaf contient la route, CI#3 verte sur MongoDB réel, démarrage local en NODE_ENV=production via `npm run build` + `node dist/server.js` répond 200 : **aucun défaut de code trouvé**. Cause non établie : Render sert une autre build que 5030aaf, ou la prise en compte n'a pas eu lieu. Je n'ai pas pu interroger Render (robots.txt). Mesure prise : D-44 (version dans /api/health). Erreur reconnue : un 401 sous /api/users/* ne prouve pas l'existence de la route. 220 tests.

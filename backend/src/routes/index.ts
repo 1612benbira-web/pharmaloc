@@ -20,8 +20,11 @@ import { integrationsRoutes } from '../modules/integrations/integrations.routes'
 
 export const apiRouter = Router();
 
+/** Commit réellement exécuté (Render fournit RENDER_GIT_COMMIT) : permet de vérifier d'un coup d'œil quelle version tourne. */
+export const deployedVersion = () => (process.env.RENDER_GIT_COMMIT ?? process.env.GIT_COMMIT ?? '').slice(0, 7) || 'inconnue';
+
 apiRouter.get('/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'pharmaloc' });
+  res.json({ status: 'ok', service: 'pharmaloc', version: deployedVersion() });
 });
 
 apiRouter.use('/auth', authRoutes);

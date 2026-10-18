@@ -50,3 +50,14 @@ npm run admin -- --email vous@exemple.sn --first Prénom --last Nom          # c
 npm run admin -- --email vous@exemple.sn --reset                            # nouveau mot de passe d'un admin existant
 ```
 Le mot de passe est demandé de façon masquée (8 caractères minimum, lettres et chiffres). Non interactif : variable `ADMIN_PASSWORD`. Un compte existant d'un autre rôle n'est jamais promu ; un `--reset` ferme toutes les sessions de l'admin et le réactive. Opérations tracées dans l'audit (`admin.created_cli`, `admin.password_reset_cli`).
+
+## Render : réglages attendus et vérification de la version déployée
+Réglages du service API (onglet *Settings*) : **Root Directory** `backend` · **Build Command** `npm ci && npm run build` · **Start Command** `npm start` · **Branch** `main` · **Auto-Deploy** *On Commit*. Variables : voir plus haut (`MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGINS`…).
+
+**Quelle version tourne vraiment ?** Ouvrez `https://<votre-api>.onrender.com/api/health` dans un navigateur : la réponse contient `"version":"<7 premiers caractères du commit>"` (fournis par Render via `RENDER_GIT_COMMIT`). Comparez avec `git rev-parse --short HEAD`.
+- identique : la version déployée est la bonne ;
+- différente : Render exécute un autre commit (déploiement échoué ou non lancé : onglet *Events*) ;
+- absente : Render exécute une version antérieure à l'ajout de ce champ.
+Le même numéro est écrit dans les *Logs* au démarrage (« PharmaLoc API démarrée… »).
+
+Piège connu : tester l'existence d'une route sous un préfixe déjà protégé (par exemple `/api/users/...`) renvoie **401 que la route existe ou non** (l'authentification passe avant la recherche de la route) : ce n'est pas une preuve de version. Se fier à `/api/health`.
