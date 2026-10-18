@@ -1,0 +1,26 @@
+# Caddy : HTTPS automatique (Let's Encrypt) + aiguillage. DOMAIN vient du fichier .env (docker-compose.prod.yml).
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Imports CSV et envois de stock volumineux : jusqu'à 6 Mo
+	request_body {
+		max_size 6MB
+	}
+
+	# L'API (Express) ; tout le reste est le site (Next.js)
+	handle /api/* {
+		reverse_proxy api:4000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	log {
+		output stdout
+	}
+}

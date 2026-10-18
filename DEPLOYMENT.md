@@ -51,6 +51,8 @@ npm run admin -- --email vous@exemple.sn --reset                            # no
 ```
 Le mot de passe est demandé de façon masquée (8 caractères minimum, lettres et chiffres). Non interactif : variable `ADMIN_PASSWORD`. Un compte existant d'un autre rôle n'est jamais promu ; un `--reset` ferme toutes les sessions de l'admin et le réactive. Opérations tracées dans l'audit (`admin.created_cli`, `admin.password_reset_cli`).
 
+> **Déploiement sur VPS Datacloud (Dakar, Ubuntu 22.04) : voir `DEPLOY_DATACLOUD.md`** (compose de production, HTTPS automatique, sauvegardes). La section ci-dessous concerne Render.
+
 ## Render : réglages attendus et vérification de la version déployée
 Réglages du service API (onglet *Settings*) : **Root Directory** `backend` · **Build Command** `npm ci && npm run build` · **Start Command** `npm start` · **Branch** `main` · **Auto-Deploy** *On Commit*. Variables : voir plus haut (`MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGINS`…).
 

@@ -58,7 +58,7 @@ Signalements (admin) ; téléversement d'ordonnance ; cookies httpOnly ; 2FA ; p
 - [ ] À faire : déployer avec `INTEGRATION_ENCRYPTION_KEY` (la sauvegarder) ; tester avec le vrai logiciel d'une pharmacie pilote (formats, encodage, fréquence d'export) ; décider si les ventes PharmaLoc doivent être renvoyées au logiciel (nécessite une API d'écriture de l'éditeur)
 
 ## AVANT LE 25 OCT 2026, 17 h 00 (Dakar) - liste de contrôle (règlement officiel)
-- [ ] **Datacloud** : acheter ET utiliser au moins 1 produit/service Datacloud pour le déploiement (condition de RECEVABILITÉ ; code promo -40 % jusqu'à la clôture, VPS hors Dakar exclus). Aujourd'hui l'API est sur Render, le site sur Vercel, la base sur Atlas : **insuffisant seul**.
+- [ ] **Datacloud** (guide prêt : `DEPLOY_DATACLOUD.md`, `docker-compose.prod.yml`) : acheter ET utiliser au moins 1 produit/service Datacloud pour le déploiement (condition de RECEVABILITÉ ; code promo -40 % jusqu'à la clôture, VPS hors Dakar exclus). Aujourd'hui l'API est sur Render, le site sur Vercel, la base sur Atlas : **insuffisant seul**.
 - [ ] Déploiement en ligne stable et rapide du 25 oct au 2 nov (Render gratuit s'endort : première requête ~1 min)
 - [ ] Parcours complet de `DEMO.md` dans un navigateur
 - [ ] Déclarations : `AI_USAGE.md` (relu et exact), `LICENSES.md` (scan du 2026-10-18 : 278 paquets, aucune GPL/LGPL/AGPL), **titularité de chaque membre**, composants tiers

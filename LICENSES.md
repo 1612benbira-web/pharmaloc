@@ -10,6 +10,8 @@ Analyse de **toutes** les dépendances installées (directes + transitives), bac
 
 **Revérifié le 2026-10-18** (`node scripts/scan_licenses.js`) : 278 paquets installés (backend + frontend), répartition MIT 242, Apache-2.0 14, ISC 12, BSD-3-Clause 5, BSD-2-Clause 3, CC-BY-4.0 1, 0BSD 1 ; **aucune GPL / AGPL / LGPL, aucune licence inconnue**. Aucune dépendance n'a été ajoutée depuis le 2026-10-11 : l'agent local (`agent/`) n'en a aucune (pilotes SQL optionnels `pg`, `mysql2`, `mssql`, licence MIT, non installés par défaut).
 
+**Images d'infrastructure du déploiement sur VPS** (`docker-compose.prod.yml`), utilisées telles quelles et non liées au code livré : `node:22-alpine` (MIT), `caddy:2` (Apache-2.0), `mongo:7` (SSPL : serveur de base de données utilisé comme service, comme MongoDB Atlas).
+
 ### Points d'attention
 1. **sharp / libvips (LGPL-3.0)** : Next.js l'installe par défaut (optimisation d'images). **Neutralisé** : `overrides` dans `frontend/package.json` remplace `sharp` par un stub MIT local (`frontend/vendor/sharp-stub`) et `images.unoptimized: true` dans `next.config.mjs`. Aucun paquet `@img/*` dans `package-lock.json`. **Ne jamais retirer cet override.**
 2. **lightningcss (MPL-2.0)** : tiré par vite/vitest (tests du backend). Par précaution (réciprocité au niveau fichier), **neutralisé** de la même façon : `overrides` dans `backend/package.json` vers `backend/vendor/lightningcss-stub` (MIT). Le backend ne traite aucun CSS.

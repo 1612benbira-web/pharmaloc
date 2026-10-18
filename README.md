@@ -19,3 +19,5 @@ Comptes DEMO : voir `DEMO.md` (mot de passe `Demo1234`). Les boutons de connexio
 - `backend/` API Express + TypeScript + Mongoose (220 tests) · `frontend/` Next.js + Tailwind (patient, pharmacien, livreur, admin)
 - Documentation : `ARCHITECTURE.md` · `API.md` · `DATABASE.md` · `SECURITY.md` · `DEPLOYMENT.md` · `DEMO.md` · `CARTOGRAPHIE.md` · `PAIEMENTS.md` · `LICENSES.md` · `AI_USAGE.md`
 - `memory/` : mémoire de travail du projet (avancement, décisions, conventions, règlement).
+
+Déploiement sur un VPS (Docker Compose + HTTPS automatique) : voir `DEPLOY_DATACLOUD.md`.

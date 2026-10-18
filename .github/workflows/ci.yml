@@ -48,3 +48,29 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: http://localhost:4000/api
       - run: npm audit --omit=dev --audit-level=high
+
+  # Le déploiement sur VPS (DEPLOY_DATACLOUD.md) n'a pas pu être testé avec Docker en local : on le construit ici à chaque envoi
+  docker:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: docker-compose.prod.yml
+    steps:
+      - uses: actions/checkout@v4
+      - name: Préparer un .env de test (secrets aléatoires)
+        run: |
+          cp deploy/.env.prod.example .env
+          for k in MONGO_PASSWORD JWT_ACCESS_SECRET JWT_REFRESH_SECRET ORDER_CODE_SECRET INTEGRATION_ENCRYPTION_KEY; do sed -i "s|^$k=.*|$k=$(openssl rand -hex 32)|" .env; done
+      - name: Valider la configuration
+        run: docker compose config -q
+      - name: Construire les images (API et site)
+        run: docker compose build
+      - name: Démarrer MongoDB + API et vérifier la santé
+        run: |
+          docker compose up -d mongo api
+          for i in $(seq 1 40); do
+            if docker compose exec -T api wget -qO- http://127.0.0.1:4000/api/health | grep -q '"status":"ok"'; then echo "API saine"; exit 0; fi
+            sleep 3
+          done
+          docker compose logs api mongo
+          exit 1
+

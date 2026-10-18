@@ -59,3 +59,6 @@ Constat vérifié : commit 5030aaf contient la route, CI#3 verte sur MongoDB ré
 
 ## Session 10 - 2026-10-18 - Règlement officiel collé : calendrier corrigé
 L'équipe a collé le règlement officiel (art. 1-13 + annexe 1). **Date limite de soumission : 25 oct 2026, 17 h 00 (Dakar = GMT)** et non le 31 oct ; vote des pairs 25 oct 18 h → 26 oct 23 h 59 (non 1-2 nov) ; remise Datacloud **-40 %** jusqu'à la clôture (non -70 %). `memory/REGLEMENT_CADEV.md`, `PROGRESS.md`, `AI_USAGE.md` (déclaration complétée) et `LICENSES.md` (rescan) mis à jour. Point bloquant relevé : **déploiement Datacloud obligatoire (recevabilité)**, aujourd'hui Render + Vercel + Atlas. Prix / cession des droits : absents du texte collé, à relire sur la plateforme.
+
+## Session 11 - 2026-10-18 - Déploiement VPS Datacloud préparé
+Équipe : VPS à Dakar sous Ubuntu 22.04. Ajout de `docker-compose.prod.yml`, `deploy/` (Caddyfile, .env.prod.example, update/backup/restore.sh), `DEPLOY_DATACLOUD.md`, job CI « docker ». Validations : compose et Caddyfile avec les binaires officiels ; simulation de l'image de production (seed, admin, API). Images en Node 22. Non testé : build des images et exécution sur un vrai VPS.

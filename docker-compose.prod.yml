@@ -1,0 +1,82 @@
+# Production sur un VPS (Ubuntu 22.04 + Docker). Guide pas à pas : DEPLOY_DATACLOUD.md
+# Un seul nom de domaine : le site et l'API passent par Caddy (HTTPS automatique, certificat Let's Encrypt).
+#   https://DOMAIN/      -> site (Next.js)
+#   https://DOMAIN/api/* -> API (Express)
+# Seuls les ports 80 et 443 sont ouverts : MongoDB, l'API et le site ne sont joignables que par le réseau interne.
+name: pharmaloc
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }   # journaux limités (sinon le disque se remplit)
+
+services:
+  caddy:
+    image: caddy:2            # Apache-2.0 : serveur web / reverse proxy, non lié au code du projet
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?Renseignez DOMAIN dans .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data      # certificats : à conserver
+      - caddy-config:/config
+    depends_on: [web, api]
+    logging: *logging
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: https://${DOMAIN}/api       # lue AU BUILD : changer DOMAIN impose de reconstruire
+        NEXT_PUBLIC_DEMO_MODE: ${DEMO_MODE:-false}       # true = boutons de connexion rapide (démo du jury)
+    restart: unless-stopped
+    expose: ["3000"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging: *logging
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      MONGODB_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/pharmaloc?authSource=admin
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Renseignez JWT_ACCESS_SECRET dans .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Renseignez JWT_REFRESH_SECRET dans .env}
+      ORDER_CODE_SECRET: ${ORDER_CODE_SECRET:?Renseignez ORDER_CODE_SECRET dans .env}
+      INTEGRATION_ENCRYPTION_KEY: ${INTEGRATION_ENCRYPTION_KEY:?Renseignez INTEGRATION_ENCRYPTION_KEY dans .env}
+      CORS_ORIGINS: https://${DOMAIN}
+      PAYMENT_PROVIDER: demo     # paiements SIMULÉS (aucune intégration Wave / Orange Money réelle)
+      PAYOUT_PROVIDER: demo
+      GIT_COMMIT: ${GIT_COMMIT:-}   # affiché par /api/health (renseigné par deploy/update.sh)
+    expose: ["4000"]
+    depends_on:
+      mongo: { condition: service_healthy }
+    logging: *logging
+
+  mongo:
+    image: mongo:7            # licence SSPL : serveur de base de données utilisé tel quel, non lié au code du projet
+    restart: unless-stopped
+    command: ["--wiredTigerCacheSizeGB", "0.5"]    # borne la mémoire (VPS modeste) ; l'authentification est activée par les variables ci-dessous
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:?Renseignez MONGO_USER dans .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Renseignez MONGO_PASSWORD dans .env}
+    volumes:
+      - mongo-data:/data/db   # les données : à sauvegarder (deploy/backup.sh)
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet -u \"$$MONGO_INITDB_ROOT_USERNAME\" -p \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --eval 'db.adminCommand({ping:1}).ok' | grep -q 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    logging: *logging
+
+volumes:
+  mongo-data:
+  caddy-data:
+  caddy-config:
