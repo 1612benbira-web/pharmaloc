@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Badge, Button, Card, Input, Notice, Page, useFetch } from '@/components/ui';
 import { api, ApiError, errMsg, type Obj } from '@/lib/api';
-import { ago, getPosition } from '@/lib/location';
+import { ago, getPosition, pointUrl } from '@/lib/location';
 import { useAuth } from '@/lib/auth';
 import { RequireRole } from '@/lib/auth';
 import { dt, fcfa, PAY_LABEL, STATUS_LABEL } from '@/lib/format';
@@ -104,7 +104,7 @@ function Tracking() {
           {o.deliveryType === 'delivery' && o.status !== 'cancelled' && mapMarkers.length > 0 && (
             <div className="mt-4"><LazyMap label="Voir la carte du trajet" hint="🏪 pharmacie · 📍 adresse de livraison · 🛵 livreur (position partagée par lui) · 🏠 ma position partagée"><MapView markers={mapMarkers} fitKey={`${o.status}:${mapMarkers.length}`} height={300} /></LazyMap></div>
           )}
-          {o.delivery?.agentLatitude && o.status === 'in_delivery' && <p className="mt-3 text-sm text-ink/60">🛵 Position du livreur : {o.delivery.agentLatitude.toFixed(4)}, {o.delivery.agentLongitude.toFixed(4)} (mise à jour {dt(o.delivery.agentLocationAt)}) · <a className="underline" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${o.delivery.agentLatitude}&mlon=${o.delivery.agentLongitude}#map=16/${o.delivery.agentLatitude}/${o.delivery.agentLongitude}`}>voir sur la carte</a></p>}
+          {o.delivery?.agentLatitude && o.status === 'in_delivery' && <p className="mt-3 text-sm text-ink/60">🛵 Position du livreur : {o.delivery.agentLatitude.toFixed(4)}, {o.delivery.agentLongitude.toFixed(4)} (mise à jour {dt(o.delivery.agentLocationAt)}) · <a className="underline" target="_blank" rel="noreferrer" href={pointUrl(o.delivery.agentLatitude, o.delivery.agentLongitude)}>voir sur la carte</a></p>}
           <div className="mt-4 border-t border-brand-50 pt-3 text-sm">{o.items.map((i: Obj) => <p key={i.stockId + i.name} className="flex justify-between"><span>{i.quantity}× {i.name}</span><span>{fcfa(i.quantity * i.unitPrice)}</span></p>)}
             <p className="mt-2 flex justify-between text-ink/60"><span>Livraison{o.deliveryDistanceKm != null && ` (${o.deliveryDistanceKm} km)`}</span><span>{fcfa(o.deliveryFee)}</span></p><p className="flex justify-between font-bold"><span>Total</span><span>{fcfa(o.totalAmount)}</span></p></div>
         </Card>

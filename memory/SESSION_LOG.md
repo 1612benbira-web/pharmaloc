@@ -69,3 +69,8 @@ L'équipe a collé le règlement officiel (art. 1-13 + annexe 1). **Date limite 
 **Remarque** : dans `frontend/package-lock.json`, le stub `sharp` est résolu vers `node_modules/next/vendor/sharp-stub` (lien cassé) : déjà le cas avant cette session ; sans effet (aucun `@img/*`, images non optimisées) mais à nettoyer.
 **Non vérifié** : CI sur MongoDB réel, interface dans un navigateur, déploiement. **Pas de push** : la session n'a pas les droits d'écriture GitHub ; livré en branche locale + patch.
 **Prochaine étape** : appliquer le patch / pousser la branche, vérifier la CI, puis traiter la session en cookie HttpOnly.
+
+## Session 12 (suite) - 2026-12-06 - Carte Google Maps
+**Demande** : utiliser l'API Google Maps pour la carte. **Fait** : D-48. Code testé avec un faux `google.maps` et, pour le repli, dans Chrome sans interface (Google injoignable / clé refusée → OpenStreetMap, sans erreur). Docs : `CARTOGRAPHIE.md` réécrit (mise en service, coût, sécurité), `.env.example`, `DEPLOYMENT.md`, `ARCHITECTURE.md`, `DEMO.md`, `AI_USAGE.md`, `LICENSES.md` (régénéré ; paragraphes manuels remis).
+**Non vérifié** : vraie carte Google (pas d'accès aux serveurs Google ici, pas de clé). **Pas de push** (droits GitHub absents) : livré en patch.
+**Prochaine étape** : l'équipe crée la clé + Map ID, les met dans Vercel, redéploie, puis teste chaque carte dans un navigateur.

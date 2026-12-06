@@ -1,4 +1,5 @@
 import L from 'leaflet';
+import { DAKAR, EMOJI, popupNode, type MapController, type MapMarker, type MapOptions, type MarkerKind } from './mapTypes';
 
 /**
  * Module cartographique (Leaflet nu, sans wrapper React : react-leaflet est sous licence Hippocratic-2.1, non permissive).
@@ -17,49 +18,23 @@ export const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors ' +
     '· <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer">Signaler une erreur</a>';
 
-export const DAKAR: [number, number] = [14.6937, -17.4441];
+export { DAKAR };
+export type { MapMarker, MarkerKind };
 const MIN_ZOOM = 8;
 const MAX_ZOOM = 19; // zoom maximal des serveurs de tuiles OSM
 
-export type MarkerKind = 'pharmacy' | 'patient' | 'courier' | 'destination' | 'me';
-export interface MapMarker {
-  id: string;
-  lat: number;
-  lng: number;
-  kind: MarkerKind;
-  title?: string;
-  /** Lignes de texte du popup : insérées en TEXTE (jamais en HTML) pour éviter toute injection. */
-  popup?: string[];
-  draggable?: boolean;
-}
-
-export interface MapController {
+/** Contrôleur Leaflet : contrat commun + accès à la carte Leaflet (utilisé par le test de fumée). */
+export interface LeafletMapController extends MapController {
   map: L.Map;
-  setMarkers(markers: MapMarker[]): void;
-  setLine(points: [number, number][]): void;
-  fit(): void;
-  destroy(): void;
 }
-
-const EMOJI: Record<MarkerKind, string> = { pharmacy: '💊', patient: '🏠', courier: '🛵', destination: '📍', me: '🔵' };
 
 const icon = (kind: MarkerKind) =>
   L.divIcon({ className: `pl-pin pl-pin-${kind}`, html: `<span>${EMOJI[kind]}</span>`, iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16] });
 
-function popupNode(lines: string[]): HTMLElement {
-  const el = document.createElement('div');
-  lines.forEach((line, i) => {
-    const row = document.createElement(i === 0 ? 'strong' : 'div');
-    row.textContent = line; // textContent : jamais d'HTML issu de données utilisateur
-    el.appendChild(row);
-  });
-  return el;
-}
-
 export function createMapController(
   container: HTMLElement,
-  opts: { onPick?: (lat: number, lng: number) => void; center?: [number, number]; zoom?: number } = {},
-): MapController {
+  opts: MapOptions = {},
+): LeafletMapController {
   const map = L.map(container, { center: opts.center ?? DAKAR, zoom: opts.zoom ?? 12, minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM, zoomControl: true, attributionControl: true });
   L.tileLayer(TILE_URL, { maxZoom: MAX_ZOOM, attribution: TILE_ATTRIBUTION, updateWhenIdle: true, updateWhenZooming: false, keepBuffer: 1 }).addTo(map);
   if (opts.onPick) map.on('click', (e: L.LeafletMouseEvent) => opts.onPick!(e.latlng.lat, e.latlng.lng));

@@ -8,7 +8,9 @@ Les licences à réciprocité (**GPL, AGPL, LGPL**) rendent le projet irrecevabl
 ## Résultat de l'analyse
 Analyse de **toutes** les dépendances installées (directes + transitives), backend et frontend : **aucune GPL / AGPL / LGPL**.
 
-**Revérifié le 2026-12-06** (`node scripts/scan_licenses.js`) après les mises à jour de sécurité (next 16.5.0, mongoose 8.24.12, zod 4.6.7) : 278 paquets installés (backend + frontend), répartition MIT 243, Apache-2.0 14, ISC 12, BSD-3-Clause 5, BSD-2-Clause 3, CC-BY-4.0 1 ; **aucune GPL / AGPL / LGPL, aucune licence inconnue**. L'agent local (`agent/`) n'a aucune dépendance (pilotes SQL optionnels `pg`, `mysql2`, `mssql`, licence MIT, non installés par défaut).
+**Revérifié le 2026-12-06** (`node scripts/scan_licenses.js`) après les mises à jour de sécurité (next 16.5.0, mongoose 8.24.12, zod 4.6.7) et l'ajout de la carte Google Maps (`@types/google.maps`, MIT, développement uniquement) : 280 paquets installés (backend + frontend), répartition MIT 245, Apache-2.0 14, ISC 12, BSD-3-Clause 5, BSD-2-Clause 3, CC-BY-4.0 1 ; **aucune GPL / AGPL / LGPL, aucune licence inconnue**. L'agent local (`agent/`) n'a aucune dépendance (pilotes SQL optionnels `pg`, `mysql2`, `mssql`, licence MIT, non installés par défaut).
+
+**Google Maps** : service en ligne chargé par le navigateur depuis `maps.googleapis.com` (aucun code Google dans le dépôt ni dans les paquets npm), soumis aux Conditions d'utilisation de Google Maps Platform ; l'attribution Google affichée par la carte ne doit jamais être masquée (voir `CARTOGRAPHIE.md`).
 
 **Images d'infrastructure du déploiement sur VPS** (`docker-compose.prod.yml`), utilisées telles quelles et non liées au code livré : `node:22-alpine` (MIT), `caddy:2` (Apache-2.0), `mongo:7` (SSPL : serveur de base de données utilisé comme service, comme MongoDB Atlas).
 
@@ -52,6 +54,7 @@ Analyse de **toutes** les dépendances installées (directes + transitives), bac
 | next | 16.5.0 | MIT | production |
 | react | 19.3.0 | MIT | production |
 | react-dom | 19.3.0 | MIT | production |
+| @types/google.maps | 3.67.1 | MIT | développement |
 | @types/leaflet | 1.9.22 | MIT | développement |
 | @types/node | 26.6.4 | MIT | développement |
 | @types/react | 19.3.0 | MIT | développement |
@@ -65,7 +68,7 @@ Analyse de **toutes** les dépendances installées (directes + transitives), bac
 
 | Licence | Nombre |
 |---|---|
-| MIT | 243 |
+| MIT | 245 |
 | Apache-2.0 | 14 |
 | ISC | 12 |
 | BSD-3-Clause | 5 |

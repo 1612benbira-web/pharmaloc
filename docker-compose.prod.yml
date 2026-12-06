@@ -29,6 +29,8 @@ services:
       args:
         NEXT_PUBLIC_API_URL: https://${DOMAIN}/api       # lue AU BUILD : changer DOMAIN impose de reconstruire
         NEXT_PUBLIC_DEMO_MODE: ${DEMO_MODE:-false}       # true = boutons de connexion rapide (démo du jury)
+        NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}   # vide = carte OpenStreetMap (CARTOGRAPHIE.md)
+        NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID: ${GOOGLE_MAPS_MAP_ID:-}
     restart: unless-stopped
     expose: ["3000"]
     healthcheck:

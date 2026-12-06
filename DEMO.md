@@ -47,7 +47,7 @@ Tableau de bord : « **Ibuprofène 400 mg risque d'être en rupture dans environ
 5. **Admin** → **Finances** : volumes, espèces détenues par livreur, versements à corriger.
 *Rappel au jury : tout est en mode DEMO, aucun argent réel.*
 
-## Cartes (Leaflet + OpenStreetMap)
+## Cartes (Google Maps ; OpenStreetMap sans clé ou en repli)
 Bouton **« 🗺 Voir la carte »** (rien n'est chargé avant le clic) : *Recherche* (pharmacies, stock, prix) · *Panier* → « Préciser mon point sur la carte » : cliquer ou **déplacer le repère rouge**, la distance et les frais se mettent à jour · *Suivi de commande* (pharmacie, adresse, livreur, position partagée) · *Livreur* · *Admin → Demandes* (vérifier la pharmacie) · *Inscription pharmacie* (placer la pharmacie). L'attribution « © OpenStreetMap contributors » est visible sur chaque carte.
 
 ## À montrer aussi

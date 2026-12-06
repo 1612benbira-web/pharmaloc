@@ -5,10 +5,10 @@ import { Badge, Button, Card, Input, Notice, Page, useFetch } from '@/components
 import { api, errMsg, type Obj } from '@/lib/api';
 import { RequireRole } from '@/lib/auth';
 import { fcfa, PAY_LABEL, STATUS_LABEL, telHref, waHref } from '@/lib/format';
-import { ago, osmDirections, osmPoint } from '@/lib/location';
+import { ago, directionsUrl, pointUrl } from '@/lib/location';
 import { LazyMap, MapView, type MapMarker } from '@/components/MapView';
 
-const route = (a?: Obj, b?: Obj) => a?.latitude && b?.latitude ? `https://www.openstreetmap.org/directions?from=${a.latitude},${a.longitude}&to=${b.latitude},${b.longitude}` : undefined;
+const route = (a?: Obj, b?: Obj) => directionsUrl(a, b);
 
 const deliveryMarkers = (d: Obj): MapMarker[] => [
   ...(d.pickupLocation?.latitude != null ? [{ id: 'pickup', lat: d.pickupLocation.latitude, lng: d.pickupLocation.longitude, kind: 'pharmacy' as const, title: 'Pharmacie', popup: ['Pharmacie (retrait)', d.pickupLocation.address ?? ''] }] : []),
@@ -55,8 +55,8 @@ function Agent() {
               <p className="text-sm text-ink/60">🏪 Pharmacie : {d.pickupLocation?.address}</p><p className="text-sm text-ink/60">📍 Client : {d.deliveryLocation?.address || d.order?.addressSnapshot?.street}</p>
               {d.order?.deliveryDistanceKm != null && <p className="text-sm text-ink/60">🛵 {d.order.deliveryDistanceKm} km · frais de livraison {fcfa(d.order.deliveryFee ?? 0)}</p>}
               {d.patientLatitude != null && (
-                <p className="mt-1 rounded-lg bg-emerald-50 p-2 text-sm text-emerald-900">📍 <b>Position partagée par le client</b> ({ago(d.patientLocationAt)}) · <a className="underline" target="_blank" rel="noreferrer" href={osmPoint(d.patientLatitude, d.patientLongitude)}>voir sur la carte</a>
-                  {' · '}<a className="font-semibold underline" target="_blank" rel="noreferrer" href={osmDirections(d.agentLatitude != null ? { latitude: d.agentLatitude, longitude: d.agentLongitude } : d.pickupLocation, { latitude: d.patientLatitude, longitude: d.patientLongitude })}>itinéraire vers le client</a></p>
+                <p className="mt-1 rounded-lg bg-emerald-50 p-2 text-sm text-emerald-900">📍 <b>Position partagée par le client</b> ({ago(d.patientLocationAt)}) · <a className="underline" target="_blank" rel="noreferrer" href={pointUrl(d.patientLatitude, d.patientLongitude)}>voir sur la carte</a>
+                  {' · '}<a className="font-semibold underline" target="_blank" rel="noreferrer" href={directionsUrl(d.agentLatitude != null ? { latitude: d.agentLatitude, longitude: d.agentLongitude } : d.pickupLocation, { latitude: d.patientLatitude, longitude: d.patientLongitude })}>itinéraire vers le client</a></p>
               )}
               {d.patientPhone ? (
                 <p className="mt-1 rounded-lg bg-emerald-50 p-2 text-sm text-emerald-900">📞 <b>Numéro du client :</b> <a className="font-semibold underline" href={telHref(d.patientPhone)}>{d.patientPhone}</a>

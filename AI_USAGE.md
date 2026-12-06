@@ -14,6 +14,7 @@
 | Audit de sécurité et correctifs : vérification d'ordonnance, abandon / échec de livraison et retour en stock, déverrouillage du code, mot de passe (changement, oubli, lien à usage unique, liste des demandes pour l'admin), export et suppression de compte, garde-fous des paiements, tâche d'entretien, création d'un admin en ligne de commande | Analyse et génération du code, exécuté et vérifié par les tests automatiques |
 | Connexion aux logiciels de pharmacie : webhooks signés, API distante, import CSV, **agent local** (dossier `agent/`), page « Connexions logiciel » | Conception et génération du code, exécuté et vérifié par les tests automatiques et un essai sur serveur réel |
 | Intégration continue (GitHub Actions), version déployée dans `/api/health` | Génération |
+| Carte Google Maps (contrôleur Google, choix du fournisseur et repli OpenStreetMap, liens d'itinéraire, CSP, tests de la carte) | Conception et génération du code, vérifiées par un test simulé et des essais dans un navigateur sans interface |
 | Analyse des licences | Scan des dépendances installées et neutralisation de `sharp` (LGPL) et `lightningcss` (MPL) |
 
 Les outils de test (serveur compatible MongoDB pour l'exécution locale des tests) ne sont pas livrés avec le projet.

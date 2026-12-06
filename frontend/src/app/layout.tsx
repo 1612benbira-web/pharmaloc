@@ -3,6 +3,7 @@ import './globals.css';
 import { AuthProvider } from '@/lib/auth';
 import { CartProvider } from '@/lib/cart';
 import { Header } from '@/components/Header';
+import { MAP_PROVIDER } from '@/lib/mapConfig';
 
 export const metadata: Metadata = {
   title: 'PharmaLoc - Trouvez vos médicaments sans perdre de temps',
@@ -18,8 +19,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="mt-10 border-t border-brand-100 py-5 text-center text-xs text-ink/50">
           PharmaLoc - CADEV 2026 · Paiements en mode DEMO (aucun argent réel)
           <br />
-          Cartes : © <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors (licence ODbL)
-          {' · '}<a className="underline" href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer">Signaler une erreur de carte</a>
+          {MAP_PROVIDER === 'google' ? (
+            <>Cartes : Google Maps (<a className="underline" href="https://www.google.com/intl/fr/help/terms_maps/" target="_blank" rel="noopener noreferrer">conditions d’utilisation</a>)</>
+          ) : (
+            <>
+              Cartes : © <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors (licence ODbL)
+              {' · '}<a className="underline" href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer">Signaler une erreur de carte</a>
+            </>
+          )}
           {process.env.NEXT_PUBLIC_CONTACT_EMAIL && <> · Contact : <a className="underline" href={`mailto:${process.env.NEXT_PUBLIC_CONTACT_EMAIL}`}>{process.env.NEXT_PUBLIC_CONTACT_EMAIL}</a></>}
         </footer>
       </body>

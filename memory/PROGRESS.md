@@ -73,3 +73,9 @@ Signalements (admin) ; téléversement d'ordonnance ; cookies httpOnly ; 2FA ; p
 - [x] Dépendances : next 16.5.0, mongoose 8.24.12, zod 4.6.7 (D-46) ; `npm audit` : 0 vulnérabilité backend et frontend ; typecheck et `next build` OK ; `LICENSES.md` régénéré (aucune GPL/LGPL/AGPL)
 - [ ] À faire : vérifier la CI sur MongoDB réel (test de concurrence) ; vérifier l'interface dans un navigateur après la montée de Next.js
 - [ ] Recommandé (non fait) : jeton de rafraîchissement en cookie HttpOnly ou CSP appliquée (aujourd'hui en rapport seul) ; `sanitizeFilter` + validation Zod de `pharmacyId` dans `integrations.routes.ts`
+
+## Session 12 (suite, 2026-12-06) : carte Google Maps
+- [x] Google Maps si clé, repli OSM automatique (D-48) ; liens d'itinéraire Google ; CSP ; build Docker
+- [x] Tests : `scripts/gmap-smoke.ts` (38 contrôles, faux google.maps), `scripts/map-smoke.ts` (19, inchangé) ; Chrome sans interface : repli sur réseau coupé et sur clé refusée, clic → position, 0 erreur JS ; tsc + build avec et sans clé
+- [ ] **À faire par l'équipe** : créer la clé (restreinte au domaine Vercel + Maps JavaScript API), un Map ID, plafonner le quota, les mettre dans Vercel puis redéployer (`CARTOGRAPHIE.md` § Mettre Google Maps en service)
+- [ ] Vérifier dans un navigateur avec la VRAIE clé : chaque carte, glisser un repère, console (CSP)

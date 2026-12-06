@@ -12,12 +12,8 @@ export function getPosition(): Promise<Position> {
   });
 }
 
-export const osmDirections = (from: { latitude?: number; longitude?: number } | undefined, to: { latitude?: number; longitude?: number } | undefined) =>
-  from?.latitude != null && to?.latitude != null
-    ? `https://www.openstreetmap.org/directions?from=${from.latitude},${from.longitude}&to=${to.latitude},${to.longitude}`
-    : undefined;
-
-export const osmPoint = (lat: number, lng: number) => `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
+/** Liens d'itinéraire et de point : Google Maps ou OpenStreetMap selon le fournisseur configuré (voir mapConfig.ts). */
+export { directionsUrl, pointUrl } from './mapConfig';
 
 export function ago(d?: string | Date) {
   if (!d) return '';
