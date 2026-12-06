@@ -11,7 +11,7 @@ import { Settlement } from '../src/models/Settlement';
 import { Stock } from '../src/models/Stock';
 import { StockMovement } from '../src/models/StockMovement';
 import { User } from '../src/models/User';
-import { cancelOrphanOrders, recoverStuckPayouts, runMaintenance } from '../src/jobs/maintenance';
+import { cancelOrphanOrders, recoverStuckPayouts, releaseOrderReservations, runMaintenance } from '../src/jobs/maintenance';
 import { checkPaymentConfig } from '../src/config/paymentConfig';
 import { makeLoginLimiter } from '../src/middleware/rateLimit';
 import { demoProvider } from '../src/modules/payments/payment.service';
@@ -183,7 +183,7 @@ describe('ENTRETIEN - reprise des versements bloqués, commandes orphelines', ()
 
   it('une commande jamais finalisée (stock non réservé, plus de 30 min) est annulée ; les autres sont intactes', async () => {
     const w = await makeWorld();
-    await addStock(w.pid(w.pharmacyA), w.pid(w.para), 50, { price: 500 });
+    const stockId = await addStock(w.pid(w.pharmacyA), w.pid(w.para), 50, { price: 500 });
     const place = async () => (await api().post('/api/orders').set(auth(w.patient.token)).send({
       pharmacyId: w.pid(w.pharmacyA), deliveryType: 'delivery', paymentMethod: 'cash_on_delivery', address, items: [{ medicineId: w.pid(w.para), quantity: 1 }],
     })).body.data._id as string;
@@ -198,6 +198,36 @@ describe('ENTRETIEN - reprise des versements bloqués, commandes orphelines', ()
     expect(await Order.findById(orphan).lean()).toMatchObject({ status: 'cancelled', cancelledBy: 'system' });
     expect((await Order.findById(healthy).lean())!.status).toBe('pending');
     expect((await Order.findById(recent).lean())!.status).toBe('pending');
+    // l'unité réservée par la commande orpheline est rendue ; restent les 2 commandes actives
+    expect((await Stock.findById(stockId).lean())!).toMatchObject({ available: 48, reservedQuantity: 2 });
+  });
+
+  it('commande orpheline à moitié réservée : les lignes déjà réservées sont libérées (pas de stock bloqué), une seule fois', async () => {
+    const w = await makeWorld();
+    const paraStock = await addStock(w.pid(w.pharmacyA), w.pid(w.para), 50, { price: 500 });
+    const amoxStock = await addStock(w.pid(w.pharmacyA), w.pid(w.amox), 20, { price: 900 });
+    const res = await api().post('/api/orders').set(auth(w.patient.token)).send({
+      pharmacyId: w.pid(w.pharmacyA), deliveryType: 'delivery', paymentMethod: 'cash_on_delivery', address,
+      items: [{ medicineId: w.pid(w.para), quantity: 4 }, { medicineId: w.pid(w.amox), quantity: 3 }],
+    });
+    expect(res.status).toBe(201);
+    const orderId = res.body.data._id as string;
+    // Simule un arrêt du processus après la 1re ligne : la 2e n'a jamais été réservée, et stockReserved n'a pas été écrit
+    await stockService.release(String(amoxStock), 3, { orderId, reference: `ORDER-${orderId}` });
+    await Order.collection.updateOne({ _id: new Types.ObjectId(orderId) }, { $set: { stockReserved: false, createdAt: new Date(Date.now() - 60 * 60 * 1000) } });
+    expect((await Stock.findById(paraStock).lean())!).toMatchObject({ available: 46, reservedQuantity: 4 });
+
+    expect(await cancelOrphanOrders()).toBe(1);
+    expect((await Order.findById(orderId).lean())!.status).toBe('cancelled');
+    expect((await Stock.findById(paraStock).lean())!).toMatchObject({ quantity: 50, available: 50, reservedQuantity: 0 });
+    expect((await Stock.findById(amoxStock).lean())!).toMatchObject({ quantity: 20, available: 20, reservedQuantity: 0 });
+    // la libération est tracée comme toute annulation
+    const moves = await StockMovement.find({ orderId: new Types.ObjectId(orderId), stockId: paraStock }).sort({ createdAt: 1 }).lean();
+    expect(moves.map((m) => [m.type, m.reservedDelta])).toEqual([['reservation', 4], ['cancellation', -4]]);
+    // idempotent : un second passage ne fait rien
+    expect(await cancelOrphanOrders()).toBe(0);
+    expect(await releaseOrderReservations(orderId)).toBe(0);
+    expect((await Stock.findById(paraStock).lean())!.reservedQuantity).toBe(0);
   });
 
   it('runMaintenance exécute toutes les étapes sans erreur et ne se chevauche pas', async () => {

@@ -1,6 +1,8 @@
 import { Order } from '../models/Order';
 import { Payout } from '../models/Payout';
 import { Stock } from '../models/Stock';
+import { StockMovement } from '../models/StockMovement';
+import { oid } from '../utils/ids';
 import { stockService } from '../modules/stock/stock.service';
 import { alertService } from '../modules/stock/alert.service';
 import { settlementService } from '../modules/settlements/settlement.service';
@@ -21,7 +23,33 @@ export async function recoverStuckPayouts(olderThanMs = 10 * 60 * 1000) {
   return r.modifiedCount;
 }
 
-/** Commandes créées mais jamais finalisées (arrêt du processus entre la création et la réservation du stock). */
+/**
+ * Libère ce qui reste réservé pour une commande, d'après l'historique des mouvements (source de vérité) :
+ * réservé net = somme des `reservedDelta` des mouvements de la commande, par stock. Idempotent : une fois libéré,
+ * le net retombe à 0 et un nouvel appel ne fait rien.
+ */
+export async function releaseOrderReservations(orderId: string) {
+  const moves = await StockMovement.find({ orderId: oid(orderId) }).select('stockId reservedDelta').lean();
+  const net = new Map<string, number>();
+  for (const m of moves) net.set(String(m.stockId), (net.get(String(m.stockId)) ?? 0) + (m.reservedDelta ?? 0));
+  let released = 0;
+  for (const [stockId, qty] of net) {
+    if (qty <= 0) continue;
+    try {
+      await stockService.release(stockId, qty, { orderId, reference: `ORDER-${orderId}`, note: 'Libération automatique (commande non finalisée)' });
+      released += qty;
+    } catch (err) {
+      logger.error('Libération d’une réservation orpheline échouée', { orderId, stockId, qty, error: String(err) });
+    }
+  }
+  return released;
+}
+
+/**
+ * Commandes créées mais jamais finalisées (arrêt du processus entre la création et la fin de la réservation du stock).
+ * La réservation se fait ligne par ligne : un arrêt au milieu laisse des lignes DÉJÀ réservées, qu'il faut libérer,
+ * sinon ce stock reste bloqué indéfiniment.
+ */
 export async function cancelOrphanOrders(olderThanMs = 30 * 60 * 1000) {
   const orphans = await Order.find({ status: 'pending', stockReserved: false, createdAt: { $lt: new Date(Date.now() - olderThanMs) } }).select('_id').lean();
   let n = 0;
@@ -30,7 +58,10 @@ export async function cancelOrphanOrders(olderThanMs = 30 * 60 * 1000) {
       { _id: o._id, status: 'pending', stockReserved: false },
       { $set: { status: 'cancelled', cancelledBy: 'system', cancelReason: 'Commande non finalisée' }, $push: { statusHistory: { status: 'cancelled', at: new Date(), by: 'system' } } },
     );
-    if (done) { await paymentService.refundPayment(String(o._id)); n++; }
+    if (!done) continue; // déjà traitée (autre instance, ou finalisée entre-temps)
+    await releaseOrderReservations(String(o._id));
+    await paymentService.refundPayment(String(o._id));
+    n++;
   }
   return n;
 }

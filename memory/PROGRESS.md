@@ -1,6 +1,6 @@
 # PROGRESS - état réel du projet
 
-Légende : [x] fait ET testé · [~] partiel / non vérifié · [ ] à faire. Dernière mise à jour : 2026-10-10 (session 3).
+Légende : [x] fait ET testé · [~] partiel / non vérifié · [ ] à faire. Dernière mise à jour : 2026-12-06 (session 12).
 **Deadline de soumission : 25 oct 2026 à 17 h 00 (Dakar = GMT)** ; vote des pairs 25 oct 18 h → 26 oct 23 h 59 (OBLIGATOIRE pour chaque membre). Voir `REGLEMENT_CADEV.md` (corrigé le 2026-10-18 d'après le texte officiel).
 
 ## Phases 1 à 5 + seed : TERMINÉES côté backend (89 tests verts + 1 test de concurrence réservé à MongoDB réel)
@@ -67,3 +67,9 @@ Signalements (admin) ; téléversement d'ordonnance ; cookies httpOnly ; 2FA ; p
 - [ ] Soumettre sur la plateforme (viser le 24 oct)
 - [ ] **25 oct 18 h → 26 oct 23 h 59 : CHAQUE membre vote** (sinon projet exclu)
 - [ ] Décider du dépôt GitHub public/privé (voir art. 9) en demandant à cadev@systalink.com comment le jury lit le code
+
+## Session 12 (2026-12-06) : correctifs après audit : 221 tests verts + 1 réservé à MongoDB réel
+- [x] Fuite de stock réservé sur commande orpheline à moitié réservée (D-47) ; test qui échoue sur l'ancien code et passe sur le nouveau
+- [x] Dépendances : next 16.5.0, mongoose 8.24.12, zod 4.6.7 (D-46) ; `npm audit` : 0 vulnérabilité backend et frontend ; typecheck et `next build` OK ; `LICENSES.md` régénéré (aucune GPL/LGPL/AGPL)
+- [ ] À faire : vérifier la CI sur MongoDB réel (test de concurrence) ; vérifier l'interface dans un navigateur après la montée de Next.js
+- [ ] Recommandé (non fait) : jeton de rafraîchissement en cookie HttpOnly ou CSP appliquée (aujourd'hui en rapport seul) ; `sanitizeFilter` + validation Zod de `pharmacyId` dans `integrations.routes.ts`

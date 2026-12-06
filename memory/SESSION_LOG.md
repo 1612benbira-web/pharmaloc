@@ -62,3 +62,10 @@ L'équipe a collé le règlement officiel (art. 1-13 + annexe 1). **Date limite 
 
 ## Session 11 - 2026-10-18 - Déploiement VPS Datacloud préparé
 Équipe : VPS à Dakar sous Ubuntu 22.04. Ajout de `docker-compose.prod.yml`, `deploy/` (Caddyfile, .env.prod.example, update/backup/restore.sh), `DEPLOY_DATACLOUD.md`, job CI « docker ». Validations : compose et Caddyfile avec les binaires officiels ; simulation de l'image de production (seed, admin, API). Images en Node 22. Non testé : build des images et exécution sur un vrai VPS.
+
+## Session 12 - 2026-12-06 - Audit complet et correctifs prioritaires
+**Demande** : audit complet du dépôt GitHub, puis corriger. **Constats principaux** : dépendances vulnérables (next critique, mongoose/zod/body-parser hautes : la CI `npm audit --audit-level=high` devait échouer) ; fuite de stock réservé sur commande orpheline partielle ; session (refresh 7 j) dans `localStorage` avec CSP en rapport seul.
+**Fait** : D-46, D-47 ; 221 tests (FerretDB), typecheck back et front, `next build` OK, `npm audit` 0 ; `LICENSES.md` régénéré (le générateur efface les paragraphes écrits à la main : remis à jour à la main).
+**Remarque** : dans `frontend/package-lock.json`, le stub `sharp` est résolu vers `node_modules/next/vendor/sharp-stub` (lien cassé) : déjà le cas avant cette session ; sans effet (aucun `@img/*`, images non optimisées) mais à nettoyer.
+**Non vérifié** : CI sur MongoDB réel, interface dans un navigateur, déploiement. **Pas de push** : la session n'a pas les droits d'écriture GitHub ; livré en branche locale + patch.
+**Prochaine étape** : appliquer le patch / pousser la branche, vérifier la CI, puis traiter la session en cookie HttpOnly.
